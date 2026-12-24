@@ -39,7 +39,7 @@ export const Tools: CollectionConfig = {
     },
     { name: 'station', type: 'select', label: 'Station (decides the small icon on the card)', options: STATIONS.map((s) => ({ label: s.charAt(0).toUpperCase() + s.slice(1), value: s })) },
     { name: 'body', type: 'richText', localized: true, label: 'The full write-up (the page that opens when someone clicks the card)' },
-    { name: 'draft', type: 'checkbox', defaultValue: false, label: 'Hide this tool from the website', admin: { description: 'Tick to hide it. Untick (and save) to show it. You can also use the Shown / Hidden switch on the Tools list.' } },
+    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this tool from the website', admin: { description: 'Tick to hide it. Untick (and save) to show it. You can also use the Shown / Hidden switch on the Tools list.' } },
     { name: 'pending', type: 'checkbox', defaultValue: false, label: 'Its full write-up is still coming', admin: { description: 'Shows a small “write-up coming” tag on the card.' } },
     {
       type: 'collapsible',

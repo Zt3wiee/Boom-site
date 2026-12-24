@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { isSuperAdmin } from './access/roles'
 import { Door } from './collections/Door'
 import { Media } from './collections/Media'
+import { PageDrafts, PageHistory } from './collections/PageDrafts'
 import { SiteImages } from './collections/SiteImages'
 import { SiteStrings } from './collections/SiteStrings'
 import { SiteText } from './collections/SiteText'
@@ -16,6 +17,7 @@ import { Tools } from './collections/Tools'
 import { Work } from './collections/Work'
 import { Tenants } from './collections/Tenants'
 import { Users } from './collections/Users'
+import { pageEditorEndpoint } from './lib/pageEditor'
 import type { Config } from './payload-types'
 
 const filename = fileURLToPath(import.meta.url)
@@ -29,7 +31,7 @@ export default buildConfig({
     },
     meta: { titleSuffix: ' — BOOM CMS', icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/boom-admin-icon.svg' }] },
     components: {
-      beforeNavLinks: ['@/components/admin/HomeLink#HomeLink'],
+      beforeNavLinks: ['@/components/admin/HomeLink#HomeLink', '@/components/admin/PagesNav#PagesNav'],
       graphics: { Icon: '@/components/admin/BoomMark#AdminIcon', Logo: '@/components/admin/BoomMark#AdminLogo' },
       views: {
         dashboard: { Component: '@/components/admin/Dashboard#default' },
@@ -38,7 +40,8 @@ export default buildConfig({
     },
   },
   // Order here is the order in the admin menu: the owner's everyday items first, administration after.
-  collections: [SiteStrings, Work, Media, SiteImages, Tools, Users, Tenants, Door, SiteText],
+  collections: [SiteStrings, Work, Media, SiteImages, Tools, Users, Tenants, Door, SiteText, PageDrafts, PageHistory],
+  endpoints: [pageEditorEndpoint],
   editor: lexicalEditor(),
   // Languages used across the four sites. Each tenant lists which ones it publishes.
   localization: {
@@ -80,6 +83,8 @@ export default buildConfig({
         'site-images': { isGlobal: true },
         work: {},
         tools: {},
+        'page-drafts': {},
+        'page-history': {},
       },
       userHasAccessToAllTenants: (user) => isSuperAdmin(user),
       tenantsArrayField: { includeDefaultField: true },

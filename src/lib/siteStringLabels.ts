@@ -113,18 +113,6 @@ export function aboutPhotoSection(en: Map<string, string>): number {
   return -1
 }
 
-/** Where the About photo slot sits in the editor: same group and rank logic as the texts around it. */
-export function aboutPhotoSlot(en: Map<string, string>): { group: string; rank: number } | null {
-  const idx = aboutPhotoSection(en)
-  if (idx < 0) return null
-  const headings = new Map<number, string>()
-  for (const [k, v] of en) {
-    const m = k.match(/\.sections\.(\d+)\.h$/)
-    if (m) headings.set(Number(m[1]), v)
-  }
-  return { group: labelFor(`pages.about.sections.${idx}.h`, headings).group, rank: 1000 + idx * 100 + 1 }
-}
-
 function describeHome(key: string, en: Map<string, string>): Described {
   const parts = key.split('.')
   const top = parts[0]

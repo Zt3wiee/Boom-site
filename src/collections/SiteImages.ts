@@ -11,6 +11,8 @@ const slot = (name: string, label: string, description: string): Field => ({
   admin: { description },
 })
 
+const aboutPhoto = slot('aboutPhoto', 'About page photo', 'Shown here for reference. Change it in the About page editor (About, then “The founder”), where you can preview it before publishing.')
+
 /** The pictures of a website that are not part of a project: logo, About photo, browser icon, share picture.
     One document per website (plugin `isGlobal`). Pictures come from the existing Images library — "Upload new"
     in the picker adds to that same library. Leave a slot empty (or clear it) to use the built-in picture. */
@@ -34,7 +36,7 @@ export const SiteImages: CollectionConfig = {
     },
     { name: 'label', type: 'text', defaultValue: 'Website images', admin: { hidden: true } },
     slot('headerLogo', 'Logo (top of every page)', 'Replaces the small logo in the top-left corner. Use a transparent PNG or an SVG, wider than tall. Empty = the original BOOM mark. The big animated mark on the Home page stays as it is.'),
-    slot('aboutPhoto', 'About page photo', 'The photo in “The founder” section of the About page (it opens larger when clicked). Empty = the original lecture photo. Its caption and description are edited in the About page editor.'),
+    { ...aboutPhoto, access: { create: () => false, update: () => false } } as Field,
     slot('favicon', 'Browser tab icon (favicon)', 'The tiny icon shown in the browser tab. Use a square picture, at least 64 × 64. Empty = no custom icon.'),
     slot('shareImage', 'Share picture', 'The picture shown when someone shares a link to the website (WhatsApp, LINE, Facebook, LinkedIn …). Best size 1200 × 630. Empty = no picture.'),
   ],

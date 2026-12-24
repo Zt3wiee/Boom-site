@@ -1,11 +1,17 @@
 import type { CollectionConfig } from 'payload'
 
 import { docBackField } from '../components/admin/adminSlots'
-import { noSiteNav } from '../access/roles'
+import { isSuperAdmin, noSiteNav } from '../access/roles'
 
 import { stationConflict, SUB_OPTIONS } from '../lib/stations'
 
 import { autoSlug } from '../lib/autoSlug'
+
+/** Design settings: kept as they are, visible and editable for super admins only. */
+const designOnly = {
+  access: { create: ({ req }: { req: { user?: unknown } }) => isSuperAdmin(req.user as never), update: ({ req }: { req: { user?: unknown } }) => isSuperAdmin(req.user as never) },
+  admin: { condition: (_: unknown, __: unknown, { user }: { user?: unknown }) => isSuperAdmin(user as never) },
+}
 
 export const Work: CollectionConfig = {
   slug: 'work',
@@ -90,10 +96,10 @@ export const Work: CollectionConfig = {
         { name: 'outcome', type: 'textarea', localized: true, label: 'What changed' },
       ],
     },
-    { name: 'draft', type: 'checkbox', defaultValue: false, label: 'Hide this project from the website', admin: { description: 'Tick to hide it, untick (and save) to show it. You can also use the Shown / Hidden switch on the Projects list.' } },
+    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this project from the website', admin: { description: 'Tick to hide it, untick (and save) to show it. You can also use the Shown / Hidden switch on the Projects list.' } },
     {
       type: 'collapsible',
-      label: 'More options (web address, live website link, “featured”, extra write-up, card colors)',
+      label: 'More options (web address, live website link, “featured”, extra write-up)',
       admin: { initCollapsed: true },
       fields: [
         {
@@ -112,9 +118,9 @@ export const Work: CollectionConfig = {
         {
           type: 'row',
           fields: [
-            { name: 'accent', type: 'text', defaultValue: '#004BEA', label: 'Card color 1' },
-            { name: 'accentAlt', type: 'text', defaultValue: '#DD0D23', label: 'Card color 2' },
-            { name: 'tint', type: 'text', defaultValue: '#FAF9F7', label: 'Background tint' },
+            { name: 'accent', type: 'text', defaultValue: '#004BEA', label: 'Card color 1', ...designOnly },
+            { name: 'accentAlt', type: 'text', defaultValue: '#DD0D23', label: 'Card color 2', ...designOnly },
+            { name: 'tint', type: 'text', defaultValue: '#FAF9F7', label: 'Background tint', ...designOnly },
           ],
         },
       ],

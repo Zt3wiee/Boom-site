@@ -1,8 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionConfig } from 'payload'
 
 import { docBackField, listBackSlot } from '../components/admin/adminSlots'
 
 import { isSuperAdmin, noSiteNav } from '@/access/roles'
+import { isLockedKey, isPageEditorKey } from '@/lib/pageSections'
 import { PAGE_OPTIONS, classify } from '@/lib/siteStrings'
 import { shortName } from '@/lib/siteStringLabels'
 
@@ -33,6 +34,13 @@ export const SiteStrings: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
+      /** About texts change through the About page editor (draft, publish, undo). Scripts without a user are not limited. */
+      ({ data, originalDoc, req }) => {
+        const key = (originalDoc?.key ?? data?.key) as string | undefined
+        if (!req.user || req.context?.pageEditor || !isPageEditorKey(key)) return data
+        if (isLockedKey(key) && isSuperAdmin(req.user)) return data
+        throw new APIError('This text belongs to the About page. Please change it in the About page editor, where you can save a draft, preview and publish.', 403, undefined, true)
+      },
       ({ data }) => {
         if (data?.key) Object.assign(data, classify(data.key))
         return data

@@ -1,0 +1,50 @@
+/** Uses the About editor like an owner would, in Chrome, on the test copy. Usage: node tests/page-editor/ui.mjs <folder for pictures> */
+import { chromium } from '@playwright/test'
+const out = process.argv[2], O = 'http://tw.localhost:3001'
+let ok = 0, bad = 0
+const check = (n, p, i = '') => { p ? ok++ : bad++; console.log(`${p ? 'PASS' : 'FAIL'}  ${n}${p ? '' : '  ' + String(i).slice(0, 300)}`) }
+const b = await chromium.launch({ channel: 'chrome' })
+const ctx = await b.newContext({ viewport: { width: 1440, height: 950 }, colorScheme: 'light' })
+const lp = await ctx.newPage(); await lp.goto(`${O}/admin/login`)
+check('login', await lp.evaluate(async (d) => (await fetch('/api/users/login', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) })).ok, { email: 'tw1@test.local', password: process.env.TEST_PASSWORD }))
+await lp.close()
+/** The About page as a visitor gets it (separate browser session, not logged in). */
+const visitor = async () => { const c = await b.newContext(); const v = await c.newPage(); const t = await (await v.goto(`${O}/en/about`)).text(); await c.close(); return t }
+const p = await ctx.newPage(); const errs = []
+p.setDefaultTimeout(20000)
+p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()))
+p.on('dialog', (d) => d.accept())
+await p.goto(`${O}/admin/page-text/about?section=top`)
+const status = p.locator('.bse__bar [role=status]'), btn = (n) => p.locator('.bse__bar').getByRole('button', { name: n, exact: true })
+const frame = p.frameLocator('.bse iframe'), title = frame.locator('[data-k="pages.about.title"]')
+await title.waitFor(); await p.waitForTimeout(1200)
+check('nine sections are listed in order', (await p.locator('.bse__secs button').allInnerTexts()).length === 9, await p.locator('.bse__secs').innerText())
+check('nothing to publish at first', await btn('Publish').isDisabled())
+const box = p.locator('[id="pages.about.title|en"]'), before = await box.inputValue()
+await title.click(); check('clicking preview text opens its box', await box.evaluate((e) => e === document.activeElement))
+await box.fill('Typed in the box'); await p.waitForTimeout(300)
+check('preview follows typing', (await title.innerText()) === 'Typed in the box', await title.innerText())
+check('unsaved changes are shown', /not saved/.test(await status.innerText()))
+await btn('Save draft').click(); await p.getByText('Draft saved. Visitors').waitFor(); check('draft saved', true)
+await p.screenshot({ path: `${out}/1-draft.png` })
+check('visitors still see the old title', !(await visitor()).includes('Typed in the box'))
+const [tab] = await Promise.all([ctx.waitForEvent('page'), btn('Preview').click()])
+await tab.waitForURL(/preview=1/); await tab.getByText('Visitors can’t see it yet').waitFor()
+check('preview tab shows the draft on the real page', (await tab.locator('h2.abt-h').innerText()) === 'Typed in the box')
+await tab.waitForTimeout(900); await tab.screenshot({ path: `${out}/2-preview.png` }); await tab.close()
+await p.reload(); await title.waitFor(); check('draft is still there after reload', (await box.inputValue()) === 'Typed in the box')
+await btn('Publish').click(); await p.screenshot({ path: `${out}/3-confirm.png` }); await btn('Yes, publish').click(); await p.getByText('Published. Visitors').waitFor(); check('published', true)
+const pub = await visitor()
+check('visitors see the new title', pub.includes('Typed in the box')); check('no editor markers on the public page', !/data-k=|PreviewBridge|Preview\. /.test(pub.replace(/<script[\s\S]*?<\/script>/g, '')))
+await btn('Undo last publish').click(); await btn('Yes, put it back').click(); await p.getByText('Done. The previous').waitFor()
+check('undo puts the old title back', (await box.inputValue()) === before, await box.inputValue())
+await p.locator('.bse__secs').getByRole('button', { name: 'The founder' }).click(); await frame.locator('[data-k="photo"]').waitFor(); await p.waitForTimeout(1200)
+await p.screenshot({ path: `${out}/4-founder.png` })
+const m = p.locator('.bse__pvh').getByRole('button', { name: '繁體中文' }); await m.click(); await frame.getByText('創辦人').waitFor(); check('Chinese preview', true)
+await p.getByRole('button', { name: 'Change photo' }).click(); await p.locator('.boommodal__box').waitFor(); check('photo library opens', true); await p.getByRole('button', { name: 'Close', exact: true }).click()
+for (const [w, name] of [[1024, '5-small'], [420, '6-phone']]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(500); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); check(`no sideways scrolling at ${w}px`, o <= 0, o); await p.screenshot({ path: `${out}/${name}.png` }) }
+await p.setViewportSize({ width: 1440, height: 950 })
+await p.goto(`${O}/admin/page-text/home`); await p.getByRole('heading', { name: 'Home page' }).waitFor(); check('Home editor still opens', true)
+await p.goto(`${O}/admin`); await p.getByText('Welcome back').waitFor(); await p.screenshot({ path: `${out}/7-dashboard.png` })
+check('no errors in the browser', errs.length === 0, errs.join(' | '))
+await b.close(); console.log(`\n${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0)

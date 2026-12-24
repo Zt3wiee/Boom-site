@@ -37,6 +37,7 @@ import { AdminLogo as AdminLogo_655afb64f502b917905fe7b140d0b906 } from '@/compo
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { HomeLink as HomeLink_3831f5d2058341fdc5a5066610cf73ba } from '@/components/admin/HomeLink'
+import { PagesNav as PagesNav_bafe8b3a886db867a1e2a98ee7bddb8d } from '@/components/admin/PagesNav'
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { default as default_0e7b23c75ea046975e1784ba01f82886 } from '@/components/admin/Dashboard'
 import { default as default_c85edabf000ce694cce63d38e414a2c6 } from '@/components/admin/PageTextView'
@@ -83,6 +84,7 @@ export const importMap = {
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "@/components/admin/HomeLink#HomeLink": HomeLink_3831f5d2058341fdc5a5066610cf73ba,
+  "@/components/admin/PagesNav#PagesNav": PagesNav_bafe8b3a886db867a1e2a98ee7bddb8d,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "@/components/admin/Dashboard#default": default_0e7b23c75ea046975e1784ba01f82886,
   "@/components/admin/PageTextView#default": default_c85edabf000ce694cce63d38e414a2c6,

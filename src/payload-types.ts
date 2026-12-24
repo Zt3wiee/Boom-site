@@ -76,6 +76,8 @@ export interface Config {
     tenants: Tenant;
     door: Door;
     'site-text': SiteText;
+    'page-drafts': PageDraft;
+    'page-history': PageHistory;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -92,6 +94,8 @@ export interface Config {
     tenants: TenantsSelect<false> | TenantsSelect<true>;
     door: DoorSelect<false> | DoorSelect<true>;
     'site-text': SiteTextSelect<false> | SiteTextSelect<true>;
+    'page-drafts': PageDraftsSelect<false> | PageDraftsSelect<true>;
+    'page-history': PageHistorySelect<false> | PageHistorySelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -304,7 +308,7 @@ export interface SiteImage {
    */
   headerLogo?: (number | null) | Media;
   /**
-   * The photo in “The founder” section of the About page (it opens larger when clicked). Empty = the original lecture photo. Its caption and description are edited in the About page editor.
+   * Shown here for reference. Change it in the About page editor (About, then “The founder”), where you can preview it before publishing.
    */
   aboutPhoto?: (number | null) | Media;
   /**
@@ -481,6 +485,76 @@ export interface SiteText {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-drafts".
+ */
+export interface PageDraft {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  page: string;
+  section: string;
+  /**
+   * Goes up with every save, so two people cannot overwrite each other.
+   */
+  rev: number;
+  data:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * The live version the draft started from.
+   */
+  base:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  by?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-history".
+ */
+export interface PageHistory {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  page: string;
+  section: string;
+  action: 'publish' | 'undo';
+  before:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  after:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  by?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -538,6 +612,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'site-text';
         value: number | SiteText;
+      } | null)
+    | ({
+        relationTo: 'page-drafts';
+        value: number | PageDraft;
+      } | null)
+    | ({
+        relationTo: 'page-history';
+        value: number | PageHistory;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -771,6 +853,36 @@ export interface SiteTextSelect<T extends boolean = true> {
   tenant?: T;
   label?: T;
   strings?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-drafts_select".
+ */
+export interface PageDraftsSelect<T extends boolean = true> {
+  tenant?: T;
+  page?: T;
+  section?: T;
+  rev?: T;
+  data?: T;
+  base?: T;
+  by?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "page-history_select".
+ */
+export interface PageHistorySelect<T extends boolean = true> {
+  tenant?: T;
+  page?: T;
+  section?: T;
+  action?: T;
+  before?: T;
+  after?: T;
+  by?: T;
   updatedAt?: T;
   createdAt?: T;
 }

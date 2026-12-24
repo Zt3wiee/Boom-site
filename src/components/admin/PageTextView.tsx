@@ -5,16 +5,18 @@ import type { AdminViewServerProps } from 'payload'
 import React from 'react'
 
 import { hostFromHeaders } from '@/lib/hostDomain'
-import { aboutPhotoSlot, describe } from '@/lib/siteStringLabels'
+import { pageStates } from '@/lib/pageEditor'
+import { describe } from '@/lib/siteStringLabels'
 
-import { PageTextEditor, type EditorRow, type PictureSlot } from './PageTextEditor'
+import { PageTextEditor, type EditorRow } from './PageTextEditor'
+import { SectionEditor } from './SectionEditor'
 import { resolveTenant, siteUrlFor } from './tenantContext'
 import './dashboard.css'
 
 /** Pages that have a page editor so far (the rest still use the Website text list). */
 const PAGES: Record<string, { title: string; urlPath: string }> = {
   home: { title: 'Home page', urlPath: '/' },
-  about: { title: 'About page', urlPath: '/about/' },
+  about: { title: 'About page', urlPath: '/about/' }, // drawn by SectionEditor
   services: { title: 'Services page', urlPath: '/services/' },
   tools: { title: 'Tools page', urlPath: '/tools/' },
   work: { title: 'Work page', urlPath: '/work/' },
@@ -69,6 +71,38 @@ export default async function PageTextView(props: AdminViewServerProps) {
     )
   }
 
+  // The About page uses the section editor (draft, preview, publish, undo). The other pages follow later.
+  if (pageKey === 'about') {
+    const { defs, states, locales: codes } = await pageStates(payload, tenant, pageKey)
+    const shown = defs.filter((d) => d.fields.length)
+    const pics = await payload.find({ collection: 'media', where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, select: { url: true, alt: true }, overrideAccess: false, user })
+    const base = siteUrlFor(tenant, req.headers.get('host') ?? '', hostFromHeaders(req.headers))
+    const wanted = String(searchParams?.section ?? '')
+    return (
+      <Frame><Gutter>
+        {shown.length ? (
+          <SectionEditor
+            page="about"
+            title="About page"
+            intro={tenant.slug === 'tw' ? 'Called “BOOM” in the website menu. The sections below follow the website from top to bottom.' : 'The sections below follow the website from top to bottom.'}
+            path="/about"
+            siteUrl={base}
+            sameSite={base.replace(/^https?:\/\//, '') === (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')}
+            tenantId={tenant.id}
+            locales={codes.map((l) => ({ code: l, label: LOCALE_LABEL[l] ?? l }))}
+            sections={shown}
+            initial={states}
+            first={shown.some((d) => d.id === wanted) ? wanted : shown[0].id}
+            pictures={Object.fromEntries((pics.docs as { id: number | string; url?: string | null }[]).map((m) => [String(m.id), m.url ?? '']))}
+            originalPhoto="/tw/jason-lecture.jpg"
+          />
+        ) : (
+          <div className="boomdash"><h1>About page</h1><p className="boomdash__sub">This website has no About page yet.</p></div>
+        )}
+      </Gutter></Frame>
+    )
+  }
+
   const locales = ['en', ...(tenant.siteLocales ?? []).filter((l) => l !== 'en')]
   const byId = new Map<number | string, { id: number | string; key: string; order: number; texts: Record<string, string> }>()
   for (const loc of locales) {
@@ -104,24 +138,6 @@ export default async function PageTextView(props: AdminViewServerProps) {
   const base = siteUrlFor(tenant, req.headers.get('host') ?? '', host)
   const links = locales.map((l) => ({ label: l === 'en' ? 'View page ↗' : `${LOCALE_LABEL[l] ?? l} ↗`, href: `${base}/${l}${page.urlPath}` }))
 
-  // Pictures that already exist on this page of the website (About: the founder photo). Other pages have none.
-  let pictures: PictureSlot[] | undefined
-  let siteImagesId: number | string | null = null
-  if (pageKey === 'about') {
-    const slot = aboutPhotoSlot(en)
-    const imgs = await payload.find({ collection: 'site-images', where: { tenant: { equals: tenant.id } }, limit: 1, depth: 1, overrideAccess: false, user })
-    const doc = imgs.docs[0] as { id: number | string; aboutPhoto?: { id: number | string; url?: string; alt?: string } | number | string | null } | undefined
-    siteImagesId = doc?.id ?? null
-    const ph = doc?.aboutPhoto && typeof doc.aboutPhoto === 'object' && doc.aboutPhoto.url ? { id: doc.aboutPhoto.id, url: doc.aboutPhoto.url, alt: doc.aboutPhoto.alt ?? '' } : null
-    if (slot) {
-      pictures = [{
-        field: 'aboutPhoto', group: slot.group, rank: slot.rank, label: 'Photo',
-        hint: 'Shown small next to the text. Visitors can click it to see it larger. Click “Change picture” to pick another one or upload a new one.',
-        defaultUrl: '/tw/jason-lecture.jpg', defaultName: 'Original photo (Jason giving a lecture)', current: ph,
-      }]
-    }
-  }
-
   // Station names (the big heading of each station) are shared with the Home page: point to them.
   const stationHints: Record<string, { text: string; cta: string; href: string }> = {}
   for (const r of rows) {
@@ -140,9 +156,6 @@ export default async function PageTextView(props: AdminViewServerProps) {
           rows={rows}
           links={links}
           groupHints={pageKey === 'services' ? stationHints : undefined}
-          pictures={pictures}
-          tenantId={tenant.id}
-          siteImagesId={siteImagesId}
         />
       </div>
     </Gutter></Frame>
