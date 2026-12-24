@@ -11,3 +11,5 @@ export const noSiteNav = ({ user }: { user?: unknown }): boolean => {
   const u = user as (Partial<User> & { tenants?: unknown[] }) | null | undefined
   return !isSuperAdmin(u) && !(u?.tenants?.length)
 }
+
+export const superAdminOnly = ({ req }: { req: { user?: unknown } }): boolean => isSuperAdmin(req.user as Partial<User> | null)

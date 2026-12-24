@@ -4,26 +4,21 @@ import Link from 'next/link'
 import type { AdminViewServerProps } from 'payload'
 import React from 'react'
 
+import { isSuperAdmin } from '@/access/roles'
 import { hostFromHeaders } from '@/lib/hostDomain'
-import { pageStates } from '@/lib/pageEditor'
-import { describe } from '@/lib/siteStringLabels'
+import { listDrafts, sectionStates } from '@/lib/pageEditor'
+import { ITEM_PAGES, PAGE_META, isItemPage, itemId } from '@/lib/pageSections'
+import { STATION_OF, type SubKey } from '@/lib/stations'
 
-import { PageTextEditor, type EditorRow } from './PageTextEditor'
+import { ItemCards, type ItemCard } from './ItemCards'
 import { SectionEditor } from './SectionEditor'
 import { resolveTenant, siteUrlFor } from './tenantContext'
 import './dashboard.css'
 
-/** Pages that have a page editor so far (the rest still use the Website text list). */
-const PAGES: Record<string, { title: string; urlPath: string }> = {
-  home: { title: 'Home page', urlPath: '/' },
-  about: { title: 'About page', urlPath: '/about/' }, // drawn by SectionEditor
-  services: { title: 'Services page', urlPath: '/services/' },
-  tools: { title: 'Tools page', urlPath: '/tools/' },
-  work: { title: 'Work page', urlPath: '/work/' },
-}
 const LOCALE_LABEL: Record<string, string> = { en: 'English', zh: '繁體中文', 'zh-hans': '简体中文', km: 'ខ្មែរ' }
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-/** /admin/page-text/:page — every text of one page in reading order, all languages side by side. */
+/** /admin/page-text/:page — edits one page section by section, or one project or tool (?section=item-5). */
 export default async function PageTextView(props: AdminViewServerProps) {
   const { initPageResult, params, searchParams } = props
   // Custom views get no admin frame by themselves: wrap in the standard one (menu, header).
@@ -38,126 +33,72 @@ export default async function PageTextView(props: AdminViewServerProps) {
       user={initPageResult.req.user || undefined}
       visibleEntities={initPageResult.visibleEntities}
     >
-      {children}
+      <Gutter>{children}</Gutter>
     </DefaultTemplate>
+  )
+  const Say = ({ title, text }: { title: string; text: string }) => (
+    <Frame><div className="boomdash"><h1>{title}</h1><p className="boomdash__sub">{text}</p><Link className="boomdash__btn boomdash__btn--alt" href="/admin">Back to dashboard</Link></div></Frame>
   )
   const { req } = initPageResult
   const { payload, user } = req
-  const pageKey = (params?.segments as string[] | undefined)?.[1] ?? ''
-  const page = PAGES[pageKey]
-
-  if (!page) {
-    return (
-      <Frame><Gutter>
-        <div className="boomdash">
-          <Link className="boomback" href="/admin">← Back to dashboard</Link>
-          <h1>Page editor</h1>
-          <p className="boomdash__sub">There is no page editor for “{pageKey}” yet. Use the Website text list instead.</p>
-          <Link className="boomdash__btn boomdash__btn--alt" href="/admin/collections/site-strings">Open Website text</Link>
-        </div>
-      </Gutter></Frame>
-    )
-  }
-
+  const page = (params?.segments as string[] | undefined)?.[1] ?? ''
+  const meta = Object.hasOwn(PAGE_META, page) ? PAGE_META[page] : null
+  if (!meta) return <Say title="Page not found" text="Pick a page in the menu on the left." />
   const tenant = await resolveTenant(payload, req.headers, user as never)
-  if (!tenant) {
+  if (!tenant) return <Say title="No website selected" text="Pick a website in “Editing website” (top of the menu) first." />
+
+  const wanted = String(searchParams?.section ?? '')
+  const item = isItemPage(page) ? itemId(wanted) : null
+  const data = await sectionStates(payload, tenant, page, item ? wanted : undefined)
+  if (!data) return <Say title="Not found" text="This item no longer exists, or belongs to another website." />
+  if (!data.site.rows.size) return <Say title={meta.title} text="This website has no pages yet." />
+
+  const pics = (await payload.find({ collection: 'media', where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, select: { url: true }, overrideAccess: false, user })).docs as { id: number | string; url?: string | null }[]
+  const pictures = Object.fromEntries(pics.map((m) => [String(m.id), m.url ?? '']))
+  const intro = (tenant.slug === 'tw' && meta.menu ? `${meta.menu.replace('in the menu', 'in the website menu')}. ` : `${meta.intro} `) + (page === 'shared' ? '' : 'The parts below follow the website from top to bottom.')
+  const list = isItemPage(page) ? { label: page === 'work' ? 'Your projects' : 'Your tools', href: `/admin/page-text/${page}` } : undefined
+
+  if (isItemPage(page) && !item && !data.defs.some((d) => d.id === wanted)) {
+    const coll = ITEM_PAGES[page]
+    const docs = (await payload.find({ collection: coll, where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, locale: 'en', sort: page === 'work' ? '-date' : 'order', overrideAccess: false, user })).docs as unknown as Record<string, unknown>[]
+    const withDraft = new Set((await listDrafts(payload, tenant)).filter((d) => d.page === page).map((d) => d.section))
+    const name = (k: string) => data.site.en.get(`subs.${k}.t`) || cap(k)
+    const cards: ItemCard[] = docs.map((d) => ({
+      id: d.id as number, title: String(d.title ?? ''), hidden: !!d.draft, draft: withDraft.has(`item-${d.id}`), cover: pictures[String(d.cover)] ?? '',
+      info: page === 'work' ? [((d.sub as string[]) ?? []).map(name).join(', '), String(d.date ?? '').slice(0, 4)].filter(Boolean).join(' · ') : [d.kind === 'note' ? 'Note' : 'Tool', d.pending ? 'text still being written' : ''].filter(Boolean).join(' · '),
+    }))
+    cards.sort((a, b) => Number(a.hidden) - Number(b.hidden)) // shown ones first, newest first inside each group
     return (
-      <Frame><Gutter>
-        <div className="boomdash">
-          <h1>No website selected</h1>
-          <p className="boomdash__sub">Pick a website in “Editing website” (top of the menu) first.</p>
-        </div>
-      </Gutter></Frame>
+      <Frame>
+        <ItemCards page={page} title={meta.title} intro={meta.intro} tenantId={tenant.id} cards={cards}
+          services={(Object.keys(STATION_OF) as SubKey[]).map((k) => ({ value: k, label: `${name(k)} (${cap(STATION_OF[k])})` }))}
+          tabs={data.defs.map((d) => ({ id: d.id, name: d.name, draft: !!data.states[d.id].draft }))}
+          note={page === 'tools' && ![...data.site.en].some(([k, v]) => /^nav\.\d+\.href$/.test(k) && v.startsWith('/tools')) ? 'This page is not in the website menu yet; your developer can add it.' : undefined} />
+      </Frame>
     )
   }
+  if (!data.defs.length) return <Say title={meta.title} text="This website does not have this page yet." />
 
-  // The About page uses the section editor (draft, preview, publish, undo). The other pages follow later.
-  if (pageKey === 'about') {
-    const { defs, states, locales: codes } = await pageStates(payload, tenant, pageKey)
-    const shown = defs.filter((d) => d.fields.length)
-    const pics = await payload.find({ collection: 'media', where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, select: { url: true, alt: true }, overrideAccess: false, user })
-    const base = siteUrlFor(tenant, req.headers.get('host') ?? '', hostFromHeaders(req.headers))
-    const wanted = String(searchParams?.section ?? '')
-    return (
-      <Frame><Gutter>
-        {shown.length ? (
-          <SectionEditor
-            page="about"
-            title="About page"
-            intro={tenant.slug === 'tw' ? 'Called “BOOM” in the website menu. The sections below follow the website from top to bottom.' : 'The sections below follow the website from top to bottom.'}
-            path="/about"
-            siteUrl={base}
-            sameSite={base.replace(/^https?:\/\//, '') === (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')}
-            tenantId={tenant.id}
-            locales={codes.map((l) => ({ code: l, label: LOCALE_LABEL[l] ?? l }))}
-            sections={shown}
-            initial={states}
-            first={shown.some((d) => d.id === wanted) ? wanted : shown[0].id}
-            pictures={Object.fromEntries((pics.docs as { id: number | string; url?: string | null }[]).map((m) => [String(m.id), m.url ?? '']))}
-            originalPhoto="/tw/jason-lecture.jpg"
-          />
-        ) : (
-          <div className="boomdash"><h1>About page</h1><p className="boomdash__sub">This website has no About page yet.</p></div>
-        )}
-      </Gutter></Frame>
-    )
-  }
-
-  const locales = ['en', ...(tenant.siteLocales ?? []).filter((l) => l !== 'en')]
-  const byId = new Map<number | string, { id: number | string; key: string; order: number; texts: Record<string, string> }>()
-  for (const loc of locales) {
-    const res = await payload.find({
-      collection: 'site-strings',
-      where: { and: [{ tenant: { equals: tenant.id } }, { page: { equals: pageKey } }] },
-      pagination: false,
-      depth: 0,
-      locale: loc as never,
-      fallbackLocale: false,
-      select: { key: true, text: true, order: true },
-      overrideAccess: false,
-      user,
-    })
-    for (const d of res.docs as { id: number | string; key: string; order?: number; text?: string | null }[]) {
-      const row = byId.get(d.id) ?? { id: d.id, key: d.key, order: d.order ?? 0, texts: {} }
-      row.texts[loc] = d.text ?? ''
-      byId.set(d.id, row)
-    }
-  }
-
-  const all = [...byId.values()]
-  // English texts by key: used to name things like the quiz answers and About section headings
-  const en = new Map(all.map((r) => [r.key, r.texts.en ?? '']))
-  const rows: EditorRow[] = all
-    .map((r) => ({ d: describe(pageKey, r.key, en), r }))
-    .filter(({ d }) => !d.hide)
-    .map(({ d, r }) => ({ group: d.group, label: d.label, rank: d.rank, id: r.id, key: r.key, texts: r.texts, order: r.order }))
-    .sort((a, b) => a.rank - b.rank || a.order - b.order)
-    .map((x) => ({ group: x.group, label: x.label, rank: x.rank, id: x.id, key: x.key, texts: x.texts }))
-
-  const host = hostFromHeaders(req.headers)
-  const base = siteUrlFor(tenant, req.headers.get('host') ?? '', host)
-  const links = locales.map((l) => ({ label: l === 'en' ? 'View page ↗' : `${LOCALE_LABEL[l] ?? l} ↗`, href: `${base}/${l}${page.urlPath}` }))
-
-  // Station names (the big heading of each station) are shared with the Home page: point to them.
-  const stationHints: Record<string, { text: string; cta: string; href: string }> = {}
-  for (const r of rows) {
-    const m = r.group.match(/^Station \d+( — [^›]*)?$/)
-    if (m) stationHints[r.group] = { text: 'The big station name (for example “Strategy / Ideas”) is shared with the Home page.', cta: 'Edit it on the Home page', href: '/admin/page-text/home' }
-  }
-
+  const base = siteUrlFor(tenant, req.headers.get('host') ?? '', hostFromHeaders(req.headers))
   return (
-    <Frame><Gutter>
-      <div className="boomdash boompage">
-        <Link className="boomback" href="/admin">← Back to dashboard</Link>
-        <PageTextEditor
-          title={page.title}
-          siteName={tenant.name ?? tenant.slug}
-          locales={locales.map((l) => ({ code: l, label: LOCALE_LABEL[l] ?? l }))}
-          rows={rows}
-          links={links}
-          groupHints={pageKey === 'services' ? stationHints : undefined}
-        />
-      </div>
-    </Gutter></Frame>
+    <Frame>
+      <SectionEditor
+        key={`${tenant.id}-${page}-${item ?? ''}`}
+        page={page}
+        title={item ? data.defs[0].name : meta.title}
+        intro={item ? data.defs[0].what : intro}
+        path={meta.path}
+        siteUrl={base}
+        sameSite={base.replace(/^https?:\/\//, '') === (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')}
+        tenantId={tenant.id}
+        locales={data.locales.map((l) => ({ code: l, label: LOCALE_LABEL[l] ?? l }))}
+        sections={data.defs}
+        initial={data.states}
+        first={data.defs.some((d) => d.id === wanted) ? wanted : data.defs[0].id}
+        pictures={pictures}
+        list={list}
+        devHref={item && isSuperAdmin(user as never) ? `/admin/collections/${ITEM_PAGES[page as 'work' | 'tools']}/${item}` : undefined}
+      />
+    </Frame>
   )
 }

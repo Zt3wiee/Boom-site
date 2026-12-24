@@ -1,17 +1,12 @@
 import type { CollectionConfig } from 'payload'
 
 import { docBackField } from '../components/admin/adminSlots'
-import { isSuperAdmin, noSiteNav } from '../access/roles'
+import { adminOnlyNav, superAdminOnly } from '../access/roles'
 
 import { stationConflict, SUB_OPTIONS } from '../lib/stations'
 
 import { autoSlug } from '../lib/autoSlug'
-
-/** Design settings: kept as they are, visible and editable for super admins only. */
-const designOnly = {
-  access: { create: ({ req }: { req: { user?: unknown } }) => isSuperAdmin(req.user as never), update: ({ req }: { req: { user?: unknown } }) => isSuperAdmin(req.user as never) },
-  admin: { condition: (_: unknown, __: unknown, { user }: { user?: unknown }) => isSuperAdmin(user as never) },
-}
+import { writeUpEditor } from '../lib/writeUpEditor'
 
 export const Work: CollectionConfig = {
   slug: 'work',
@@ -19,13 +14,17 @@ export const Work: CollectionConfig = {
   admin: {
     components: { views: { list: { Component: '@/components/admin/WorkList#default' } } },
     group: 'Your website',
-    hidden: noSiteNav,
+    hidden: adminOnlyNav,
     useAsTitle: 'title',
     defaultColumns: ['title', 'client', 'date', 'draft', 'featured'],
   },
   access: {
     // visitors only ever see published cases; logged-in editors see drafts too
     read: ({ req }) => (req.user ? true : { draft: { equals: false } }),
+    // Owners work in the page editor (src/lib/pageEditor.ts): they add, edit and hide there. This screen, and deleting, is for super admins.
+    create: superAdminOnly,
+    update: superAdminOnly,
+    delete: superAdminOnly,
   },
   fields: [
     docBackField('Projects', 'work'),
@@ -96,10 +95,12 @@ export const Work: CollectionConfig = {
         { name: 'outcome', type: 'textarea', localized: true, label: 'What changed' },
       ],
     },
-    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this project from the website', admin: { description: 'Tick to hide it, untick (and save) to show it. You can also use the Shown / Hidden switch on the Projects list.' } },
+    // Not inside the group below: the page editor finds this field by its path (MoreFields.tsx).
+    { name: 'body', type: 'richText', localized: true, editor: writeUpEditor, label: 'Extra write-up (optional)' },
+    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this project from the website', admin: { description: 'Tick to hide it, untick (and save) to show it.' } },
     {
       type: 'collapsible',
-      label: 'More options (web address, live website link, “featured”, extra write-up)',
+      label: 'More options (web address, live website link, “featured”)',
       admin: { initCollapsed: true },
       fields: [
         {
@@ -114,13 +115,12 @@ export const Work: CollectionConfig = {
         },
         { name: 'liveUrl', type: 'text', label: 'Link to the live website of this project' },
         { name: 'featured', type: 'checkbox', defaultValue: false, label: 'Featured' },
-        { name: 'body', type: 'richText', localized: true, label: 'Extra write-up (optional)' },
         {
           type: 'row',
           fields: [
-            { name: 'accent', type: 'text', defaultValue: '#004BEA', label: 'Card color 1', ...designOnly },
-            { name: 'accentAlt', type: 'text', defaultValue: '#DD0D23', label: 'Card color 2', ...designOnly },
-            { name: 'tint', type: 'text', defaultValue: '#FAF9F7', label: 'Background tint', ...designOnly },
+            { name: 'accent', type: 'text', defaultValue: '#004BEA', label: 'Card color 1' },
+            { name: 'accentAlt', type: 'text', defaultValue: '#DD0D23', label: 'Card color 2' },
+            { name: 'tint', type: 'text', defaultValue: '#FAF9F7', label: 'Background tint' },
           ],
         },
       ],

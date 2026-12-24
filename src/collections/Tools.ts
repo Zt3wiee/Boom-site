@@ -1,8 +1,9 @@
 import type { CollectionConfig } from 'payload'
 
-import { noSiteNav } from '../access/roles'
+import { adminOnlyNav, superAdminOnly } from '../access/roles'
 
 import { autoSlug } from '../lib/autoSlug'
+import { writeUpEditor } from '../lib/writeUpEditor'
 import { STATIONS } from '../lib/stations'
 
 /** Tools and frameworks. Ordered by usefulness, not date. Shown as cards in the CMS (see ToolsList). */
@@ -12,11 +13,17 @@ export const Tools: CollectionConfig = {
   admin: {
     components: { views: { list: { Component: '@/components/admin/ToolsList#default' } } },
     group: 'Your website',
-    hidden: noSiteNav,
+    hidden: adminOnlyNav,
     useAsTitle: 'title',
     defaultColumns: ['title', 'kind', 'station', 'order', 'draft'],
   },
-  access: { read: ({ req }) => (req.user ? true : { draft: { equals: false } }) },
+  access: {
+    read: ({ req }) => (req.user ? true : { draft: { equals: false } }),
+    // Owners work in the page editor (src/lib/pageEditor.ts): they add, edit and hide there. This screen, and deleting, is for super admins.
+    create: superAdminOnly,
+    update: superAdminOnly,
+    delete: superAdminOnly,
+  },
   fields: [
     {
       name: 'backToList',
@@ -38,8 +45,8 @@ export const Tools: CollectionConfig = {
       ],
     },
     { name: 'station', type: 'select', label: 'Station (decides the small icon on the card)', options: STATIONS.map((s) => ({ label: s.charAt(0).toUpperCase() + s.slice(1), value: s })) },
-    { name: 'body', type: 'richText', localized: true, label: 'The full write-up (the page that opens when someone clicks the card)' },
-    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this tool from the website', admin: { description: 'Tick to hide it. Untick (and save) to show it. You can also use the Shown / Hidden switch on the Tools list.' } },
+    { name: 'body', type: 'richText', localized: true, editor: writeUpEditor, label: 'The full write-up (the page that opens when someone clicks the card)' },
+    { name: 'draft', type: 'checkbox', defaultValue: true, label: 'Hide this tool from the website', admin: { description: 'Tick to hide it. Untick (and save) to show it.' } },
     { name: 'pending', type: 'checkbox', defaultValue: false, label: 'Its full write-up is still coming', admin: { description: 'Shows a small “write-up coming” tag on the card.' } },
     {
       type: 'collapsible',

@@ -137,7 +137,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * All wording on the site. Pick a Page (and Section) below, or search for a word, then click a row to edit it. Use the Language switch (top right) to edit English or Chinese.
+ * For developers: every text of the website with its technical name. Words are changed in the page editors; only technical values can be changed here.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-strings".
@@ -239,16 +239,6 @@ export interface Work {
     made?: string | null;
     outcome?: string | null;
   };
-  /**
-   * Tick to hide it, untick (and save) to show it. You can also use the Shown / Hidden switch on the Projects list.
-   */
-  draft?: boolean | null;
-  /**
-   * Made from the project name automatically when you save. Change it only if you want a different web address (lowercase letters, numbers and dashes). Must be unique within the site.
-   */
-  slug: string;
-  liveUrl?: string | null;
-  featured?: boolean | null;
   body?: {
     root: {
       type: string;
@@ -264,6 +254,16 @@ export interface Work {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Tick to hide it, untick (and save) to show it.
+   */
+  draft?: boolean | null;
+  /**
+   * Made from the project name automatically when you save. Change it only if you want a different web address (lowercase letters, numbers and dashes). Must be unique within the site.
+   */
+  slug: string;
+  liveUrl?: string | null;
+  featured?: boolean | null;
   accent?: string | null;
   accentAlt?: string | null;
   tint?: string | null;
@@ -294,7 +294,7 @@ export interface Media {
   focalY?: number | null;
 }
 /**
- * Change the logo and the main pictures of the website. For each slot: click “Choose from existing” to pick a picture from your Images library, or “Create New” to upload a new one (it is added to the same library). Then press Save. Leave a slot empty to keep the original picture.
+ * For reference. These pictures are changed in the page editors: Header (logo), About (photo), Search & sharing (tab icon, share picture).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-images".
@@ -308,7 +308,7 @@ export interface SiteImage {
    */
   headerLogo?: (number | null) | Media;
   /**
-   * Shown here for reference. Change it in the About page editor (About, then “The founder”), where you can preview it before publishing.
+   * The photo in “The founder” on the About page.
    */
   aboutPhoto?: (number | null) | Media;
   /**
@@ -359,7 +359,7 @@ export interface Tool {
     [k: string]: unknown;
   } | null;
   /**
-   * Tick to hide it. Untick (and save) to show it. You can also use the Shown / Hidden switch on the Tools list.
+   * Tick to hide it. Untick (and save) to show it.
    */
   draft?: boolean | null;
   /**
@@ -705,11 +705,11 @@ export interface WorkSelect<T extends boolean = true> {
         made?: T;
         outcome?: T;
       };
+  body?: T;
   draft?: T;
   slug?: T;
   liveUrl?: T;
   featured?: T;
-  body?: T;
   accent?: T;
   accentAlt?: T;
   tint?: T;

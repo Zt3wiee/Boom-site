@@ -117,33 +117,21 @@ const rowId = async (k) => (await db.query('select id from site_strings where ke
 r = await call(TW, 'PATCH', `/api/site-strings/${await rowId(T)}?locale=en`, { cookie: tw1, body: { text: 'BYPASS' } }); check('About text cannot be changed around the editor', r.status === 403, r)
 r = await call(TW, 'PATCH', `/api/site-strings/${await rowId('pages.about.sections.3.n')}?locale=en`, { cookie: tw1, body: { text: '99' } }); check('number badges are locked for editors', r.status === 403, r)
 const homeId = await rowId('hero.titleA')
-r = await call(TW, 'PATCH', `/api/site-strings/${homeId}?locale=en`, { cookie: tw1, body: { text: 'Better' } }); check('Home text can still be edited as today', r.status === 200, r)
+r = await call(TW, 'PATCH', `/api/site-strings/${homeId}?locale=en`, { cookie: tw1, body: { text: 'BYPASS' } }); check('Home text cannot be changed around the editor', r.status === 403, r)
 r = await act(tw1, 'draft', { section: 'top', rev: 1, base: base0, data: { texts: { 'hero.titleA': { en: 'x' } } } }); check('a request with missing texts is refused', r.status === 400, r)
 r = await act(tw1, 'draft', { section: 's4', rev: 0, base: base0, data: base0 }); check('texts of another section are refused', r.status === 400, r)
 
 // ---- photo
 const FK = [...(await db.query(`select key from site_strings where tenant_id=2 and (key ~ '^pages.about.sections.3.(h|ps)' or key ~ '^pages.about.photo')`)).rows.map((x) => x.key)]
-const f0 = { ...(await live(FK)), photo: (await db.query('select about_photo_id p from site_images where tenant_id=2')).rows[0]?.p ?? null }
+const f0 = { ...(await live(FK)), images: { aboutPhoto: (await db.query('select about_photo_id p from site_images where tenant_id=2')).rows[0]?.p ?? null } }
 const media = (await db.query('select id, filename from media where tenant_id=2 limit 1')).rows[0]
-const otherPhoto = f0.photo === media.id ? null : media.id
+const otherPhoto = f0.images.aboutPhoto === media.id ? null : media.id
 const images0 = JSON.stringify((await db.query('select header_logo_id, favicon_id, share_image_id from site_images')).rows)
-r = await act(tw1, 'draft', { section: 's4', rev: 0, base: f0, data: { ...f0, photo: 999999 } }); check('a photo that does not exist is refused', r.status === 400, r)
-await act(tw1, 'draft', { section: 's4', rev: 0, base: f0, data: { ...f0, photo: otherPhoto } })
-r = await act(tw1, 'publish', { section: 's4', rev: 1 }); check('a photo change can be published', r.status === 200 && r.json.state.live.photo === otherPhoto, r)
-r = await act(tw1, 'undo', { section: 's4', history: r.json?.state?.history?.[0]?.id }); check('... and undone', r.status === 200 && r.json.state.live.photo === f0.photo, r)
+r = await act(tw1, 'draft', { section: 's4', rev: 0, base: f0, data: { ...f0, images: { aboutPhoto: 999999 } } }); check('a photo that does not exist is refused', r.status === 400, r)
+await act(tw1, 'draft', { section: 's4', rev: 0, base: f0, data: { ...f0, images: { aboutPhoto: otherPhoto } } })
+r = await act(tw1, 'publish', { section: 's4', rev: 1 }); check('a photo change can be published', r.status === 200 && r.json.state.live.images.aboutPhoto === otherPhoto, r)
+r = await act(tw1, 'undo', { section: 's4', history: r.json?.state?.history?.[0]?.id }); check('... and undone', r.status === 200 && r.json.state.live.images.aboutPhoto === f0.images.aboutPhoto, r)
 check('logo, browser icon and share picture are untouched', JSON.stringify((await db.query('select header_logo_id, favicon_id, share_image_id from site_images')).rows) === images0)
-
-// ---- new projects hidden, colours locked
-const mk = async (cookie, body) => call(TW, 'POST', '/api/work?depth=0', { cookie, body: { title: 'ZZ test', sub: ['web'], slug: `zz-${Math.random().toString(36).slice(2)}`, tenant: 2, ...body } })
-r = await mk(tw1, { accent: '#123456' }); const p1 = r.json?.doc
-check('a new project starts hidden', p1?.draft === true, r)
-check('an editor cannot set card colours', p1 && p1.accent !== '#123456', p1?.accent)
-const old = (await db.query(`select id, accent, accent_alt, tint, draft from work where slug='m-interior-design'`)).rows[0]
-r = await call(TW, 'PATCH', `/api/work/${old.id}?locale=en`, { cookie: tw1, body: { client: 'M. Interior Design', accent: '#000000' } })
-const now = (await db.query(`select id, accent, accent_alt, tint, draft from work where id=$1`, [old.id])).rows[0]
-check('existing project keeps its colours and stays visible', r.status === 200 && JSON.stringify(now) === JSON.stringify(old), now)
-r = await call(TW, 'POST', '/api/tools?depth=0', { cookie: tw1, body: { title: 'ZZ tool', summary: 'x', slug: `zz-${Date.now()}`, tenant: 2 } }); check('a new tool starts hidden', r.json?.doc?.draft === true, r)
-r.json?.doc && (await call(TW, 'DELETE', `/api/tools/${r.json.doc.id}`, { cookie: tw1 })); p1 && (await call(TW, 'DELETE', `/api/work/${p1.id}`, { cookie: tw1 }))
 
 await db.query('delete from page_drafts'); await db.query('delete from page_history')
 check('all live texts are the same as before the tests', (await digest()) === original)

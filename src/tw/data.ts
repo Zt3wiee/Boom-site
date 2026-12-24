@@ -1,9 +1,12 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
 
+import { DEFAULT_TEXTS } from '@/lib/pageSections'
 import { unflatten } from '@/lib/siteStrings'
 import { STATION_OF, type SubKey } from '@/lib/stations'
 import { getTenantForRequest } from '@/lib/tenant'
+
+import { applyDrafts, applyItemDraft, loadPreview } from './preview'
 
 export const LOCALES = ['en', 'zh'] as const
 export type Locale = (typeof LOCALES)[number]
@@ -38,14 +41,19 @@ export const getSite = cache(async (locale: string) => {
   ).docs[0] as unknown as Record<string, unknown> | undefined
   const url = (v: unknown): string | undefined => (v && typeof v === 'object' && 'url' in v ? ((v as { url?: string }).url ?? undefined) : undefined)
   /** Pictures chosen in the admin; undefined = the website uses its built-in picture. */
-  const images = {
+  const images: Record<'headerLogo' | 'aboutPhoto' | 'favicon' | 'shareImage', string | undefined> = {
     headerLogo: url(imgDoc?.headerLogo),
     aboutPhoto: url(imgDoc?.aboutPhoto),
     favicon: url(imgDoc?.favicon),
     shareImage: url(imgDoc?.shareImage),
   }
-  const s: Strings = unflatten(rows.docs.map((d) => ({ key: d.key as string, text: (d.text as string) ?? '' })))
-  return { payload, tenant, locale: locale as Locale, s, images }
+  const texts = new Map(rows.docs.map((d) => [d.key as string, (d.text as string) ?? '']))
+  for (const [k, t] of Object.entries(DEFAULT_TEXTS)) if (!texts.has(k)) texts.set(k, t[locale] ?? t.en)
+  // Signed-in editors can ask to see their unpublished changes; everyone else always gets the live website.
+  const preview = await loadPreview(payload, tenant as never)
+  if (preview) await applyDrafts(payload, tenant as never, preview, locale, texts, images)
+  const s: Strings = unflatten([...texts].map(([key, text]) => ({ key, text })))
+  return { payload, tenant, locale: locale as Locale, s, images, preview }
 })
 
 export async function requireSite(locale: string) {
@@ -99,14 +107,16 @@ export const getWork = cache(async (locale: Locale): Promise<WorkItem[]> => {
   if (!site) return []
   const r = await site.payload.find({
     collection: 'work',
-    where: { and: [{ tenant: { equals: site.tenant.id } }, { draft: { equals: false } }] },
+    where: { and: [{ tenant: { equals: site.tenant.id } }, ...(site.preview ? [] : [{ draft: { equals: false } }])] },
     locale,
     fallbackLocale: 'en',
     depth: 1,
     limit: 500,
     pagination: false,
   })
-  return r.docs
+  const { preview } = site
+  const docs = preview ? r.docs.map((d) => applyItemDraft(preview, 'work', d, locale)).filter((d) => !d.draft) : r.docs
+  return docs
     .map((d): WorkItem | null => {
       const sub = (d.sub ?? []) as string[]
       const first = sub[0] as SubKey | undefined
@@ -156,14 +166,16 @@ export const getTools = cache(async (locale: Locale): Promise<ToolItem[]> => {
   if (!site) return []
   const r = await site.payload.find({
     collection: 'tools',
-    where: { and: [{ tenant: { equals: site.tenant.id } }, { draft: { equals: false } }] },
+    where: { and: [{ tenant: { equals: site.tenant.id } }, ...(site.preview ? [] : [{ draft: { equals: false } }])] },
     locale,
     fallbackLocale: 'en',
     depth: 0,
     limit: 200,
     pagination: false,
   })
-  return r.docs
+  const { preview } = site
+  const docs = preview ? r.docs.map((d) => applyItemDraft(preview, 'tools', d, locale)).filter((d) => !d.draft) : r.docs
+  return docs
     .map((d) => ({
       slug: d.slug,
       title: d.title,

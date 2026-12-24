@@ -3,26 +3,25 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React from 'react'
 
+import { PAGE_META } from '@/lib/pageSections'
+
 import './sectionEditor.css'
 
-const PAGES = [
-  { name: 'Home', note: 'The first page visitors see', menu: '', href: '/admin/page-text/home' },
-  { name: 'About', note: 'Your story', menu: 'Called “BOOM” in the menu', href: '/admin/page-text/about' },
-  { name: 'Services', note: 'What you offer, and prices', menu: 'Called “Design × Strategy” in the menu', href: '/admin/page-text/services' },
-  { name: 'Work', note: 'Your projects', menu: '', href: '/admin/collections/work' },
-  { name: 'Tools', note: 'Tools and notes', menu: '', href: '/admin/collections/tools' },
-]
+const GROUPS = [['Pages', ['home', 'about', 'services', 'work', 'tools']], ['On every page', ['header', 'footer', 'shared']]] as const
 
 export function PagesNavLinks({ menuNames }: { menuNames: boolean }) {
   const path = usePathname()
-  return (
-    <div className="bpages">
-      <div className="bpages__h">Pages</div>
-      {PAGES.map((p) => (
-        <Link key={p.name} href={p.href} aria-current={path.startsWith(p.href) ? 'page' : undefined}>
-          {p.name}<small>{(menuNames && p.menu) || p.note}</small>
-        </Link>
-      ))}
+  return GROUPS.map(([title, ids]) => (
+    <div className="bpages" key={title}>
+      <div className="bpages__h">{title}</div>
+      {ids.map((id) => {
+        const p = PAGE_META[id]
+        return (
+          <Link key={id} href={`/admin/page-text/${id}`} aria-current={path === `/admin/page-text/${id}` ? 'page' : undefined}>
+            {p.name}<small>{(menuNames && p.menu) || p.note}</small>
+          </Link>
+        )
+      })}
     </div>
-  )
+  ))
 }

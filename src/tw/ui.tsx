@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { unmark } from './previewMark'
 import { SVG } from './svgs'
 import type { Locale, Strings } from './data'
 import { other, otherLabel } from './data'
@@ -155,8 +156,10 @@ export function SiteHeader({ lang, s, logo }: { lang: Locale; s: Strings; logo?:
   )
 }
 
-const contactHref = (v: string) =>
-  v.includes('@') ? `mailto:${v}` : v.trim().startsWith('+') ? `tel:${v.replace(/\([^)]*\)/g, '').replace(/[^0-9+]/g, '')}` : ''
+const contactHref = (raw: string) => {
+  const v = unmark(raw)
+  return v.includes('@') ? `mailto:${v}` : v.trim().startsWith('+') ? `tel:${v.replace(/\([^)]*\)/g, '').replace(/[^0-9+]/g, '')}` : ''
+}
 
 export function SiteFooter({ lang, s: all, ask }: { lang: Locale; s: Strings; ask?: string }) {
   const s = all.footer

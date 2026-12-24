@@ -63,7 +63,6 @@ export default async function Case({ params }: P) {
     { k: c.made, v: d.made },
   ].filter((b) => b.v)
   const hasStory = beats.length > 0 || !!d.outcome || !!d.liveUrl || !!d.body
-  const zh = lang === 'zh'
   const wcat = (
     <span className="wcat"><b>{station?.a}</b><i>/</i><em>{subs.join(' + ')}</em></span>
   )
@@ -83,9 +82,9 @@ export default async function Case({ params }: P) {
           <h1 className="reveal">{d.title}</h1>
           {d.summary && <p className="case-lede reveal">{d.summary}</p>}
           <dl className="case-facts reveal">
-            {d.client && <div><dt>{zh ? '客戶' : 'Client'}</dt><dd>{d.client}</dd></div>}
-            {d.year && <div><dt>{zh ? '年份' : 'Year'}</dt><dd>{d.year}</dd></div>}
-            <div><dt>{zh ? '做了什麼' : 'Work'}</dt><dd>{subs.join(', ')}</dd></div>
+            {d.client && <div><dt>{c.fClient}</dt><dd>{d.client}</dd></div>}
+            {d.year && <div><dt>{c.fYear}</dt><dd>{d.year}</dd></div>}
+            <div><dt>{c.fWork}</dt><dd>{subs.join(', ')}</dd></div>
           </dl>
         </div>
 
@@ -122,7 +121,7 @@ export default async function Case({ params }: P) {
           <div className="wrap reel-foot">
             <div className="reel-station">
               <Glyph className="reel-gl" name={STATION_GLYPH[d.category]} />
-              <span className="reel-k">{zh ? '站別' : 'Station'}</span>
+              <span className="reel-k">{c.fStation}</span>
               {wcat}
             </div>
             <div className="reel-right">

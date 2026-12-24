@@ -22,8 +22,12 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <Break />
       <Stations lang={lang} s={s} />
       <WorkGrid lang={lang} s={s} work={work} />
-      <Break />
-      <Voices s={s} />
+      {s.voices.show === 'on' && (
+        <>
+          <Break />
+          <Voices s={s} />
+        </>
+      )}
       <Break mode="ask" />
       <WhyTool lang={lang} s={s} />
       <Break />

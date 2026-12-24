@@ -2,8 +2,8 @@ import { APIError, type CollectionConfig } from 'payload'
 
 import { docBackField, listBackSlot } from '../components/admin/adminSlots'
 
-import { isSuperAdmin, noSiteNav } from '@/access/roles'
-import { isLockedKey, isPageEditorKey } from '@/lib/pageSections'
+import { adminOnlyNav, isSuperAdmin } from '@/access/roles'
+import { isTechnicalKey } from '@/lib/pageSections'
 import { PAGE_OPTIONS, classify } from '@/lib/siteStrings'
 import { shortName } from '@/lib/siteStringLabels'
 
@@ -17,12 +17,12 @@ export const SiteStrings: CollectionConfig = {
   admin: {
     components: { ...listBackSlot, beforeListTable: ['@/components/admin/StringsFilters#StringsFilters'] },
     group: 'Your website',
-    hidden: noSiteNav,
+    hidden: adminOnlyNav,
     useAsTitle: 'key',
     defaultColumns: ['page', 'friendlyName', 'text'],
     listSearchableFields: ['key', 'text'],
     description:
-      'All wording on the site. Pick a Page (and Section) below, or search for a word, then click a row to edit it. Use the Language switch (top right) to edit English or Chinese.',
+      'For developers: every text of the website with its technical name. Words are changed in the page editors; only technical values can be changed here.',
     pagination: { defaultLimit: 50 },
   },
   defaultSort: 'order',
@@ -34,12 +34,12 @@ export const SiteStrings: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      /** About texts change through the About page editor (draft, publish, undo). Scripts without a user are not limited. */
-      ({ data, originalDoc, req }) => {
-        const key = (originalDoc?.key ?? data?.key) as string | undefined
-        if (!req.user || req.context?.pageEditor || !isPageEditorKey(key)) return data
-        if (isLockedKey(key) && isSuperAdmin(req.user)) return data
-        throw new APIError('This text belongs to the About page. Please change it in the About page editor, where you can save a draft, preview and publish.', 403, undefined, true)
+      /** Website words change through the page editors (draft, publish, undo). Technical values: super admins only, here.
+          Scripts without a user are not limited. */
+      ({ data, originalDoc, operation, req }) => {
+        if (!req.user || req.context?.pageEditor || operation === 'create') return data // only super admins can create (see access)
+        if (isTechnicalKey(originalDoc?.key as string) && isSuperAdmin(req.user)) return data
+        throw new APIError('Please change this text in the page editor (see “Pages” in the menu), where you can save a draft, preview and publish.', 403, undefined, true)
       },
       ({ data }) => {
         if (data?.key) Object.assign(data, classify(data.key))

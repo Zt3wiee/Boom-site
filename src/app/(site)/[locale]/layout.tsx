@@ -3,6 +3,7 @@ import React from 'react'
 
 import '@/tw/global.css'
 import { getSite, htmlLang, isLocale } from '@/tw/data'
+import { PreviewBanner, PreviewBridge } from '@/tw/PreviewBridge'
 import { SiteScript } from '@/tw/SiteScript'
 import { BeltRail, MobileBelt, SiteHeader } from '@/tw/ui'
 
@@ -41,6 +42,7 @@ export default async function SiteLayout({ children, params }: { children: React
             <SiteHeader lang={site.locale} s={site.s} logo={site.images.headerLogo} />
             {children}
             <SiteScript />
+            {site.preview && (site.preview.edit ? <PreviewBridge {...site.preview.edit} /> : <PreviewBanner drafts={site.preview.drafts} scrollTo={site.preview.scrollTo} />)}
           </>
         ) : (
           children
