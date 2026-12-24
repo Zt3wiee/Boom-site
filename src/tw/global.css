@@ -1,0 +1,1491 @@
+:root{
+  --blue:#004BEA; --red:#DD0D23; --yellow:#FDE11F;
+  --ink:#231A15; --paper:#FAF9F7;
+  --accent:#004BEA; --accent2:#DD0D23;
+  --tint:#FAF9F7;
+  --rail:88px;
+  --h:'Bricolage Grotesque','Chiron GoRound TC','Noto Sans TC',system-ui,sans-serif;
+  --b:'IBM Plex Sans','Noto Sans TC',system-ui,sans-serif;
+  --m:'IBM Plex Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html[data-lang="zh"] h1,html[data-lang="zh"] h2,html[data-lang="zh"] h3,html[data-lang="zh"] p{text-spacing-trim:trim-both}
+html[data-lang="zh"] .stage,html[data-lang="zh"] .eyebrow,html[data-lang="zh"] .qh,html[data-lang="zh"] .tag,html[data-lang="zh"] html[data-lang="zh"]{ --h:'Chiron GoRound TC','Bricolage Grotesque','Noto Sans TC',sans-serif; }
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--b); font-size:17px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  transition:background .6s var(--ease);
+  overflow-x:hidden;
+}
+
+/* ---------- layout ---------- */
+.wrap{max-width:calc(1180px + var(--rail));margin:0 auto;padding:0 32px 0 calc(32px + var(--rail))}
+section{position:relative;padding:120px 0;scroll-margin-top:96px}
+@media(max-width:860px){ section{padding:78px 0} .wrap{padding:0 22px} }
+
+h1,h2,h3{font-family:var(--h);font-weight:800;letter-spacing:-.03em;line-height:.98;margin:0}
+h1{font-size:clamp(44px,8.2vw,104px)}
+h2{font-size:clamp(32px,5vw,64px)}
+h3{font-size:clamp(20px,2.2vw,27px);letter-spacing:-.02em;line-height:1.12}
+p{margin:0 0 1em}
+.lede{font-size:clamp(18px,2.1vw,24px);line-height:1.45;max-width:46ch}
+.eyebrow{font-family:var(--m);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  display:flex;align-items:center;gap:10px;margin-bottom:26px;color:var(--accent);transition:color .5s var(--ease)}
+/* the leading mark is boom-16-notch-rule: the rule, with the notch cut in.
+   Segment proportions are the library file's own (52.243 / 10.714 / 52.243). */
+.eyebrow{--eb-mark:var(--accent)}
+.eyebrow::before{content:"";width:30px;height:3px;flex:none;
+  background:linear-gradient(90deg, var(--eb-mark) 0 45.35%, transparent 45.35% 54.65%,
+    var(--eb-mark) 54.65% 100%);transition:background .5s var(--ease)}
+.muted{opacity:.62}
+
+/* ---------- belt rail ---------- */
+#rail{position:fixed;left:0;top:0;width:var(--rail);height:100vh;z-index:55;pointer-events:none;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);
+  border-right:1px solid rgba(35,26,21,.08)}
+#rail svg{width:100%;height:100%;display:block}
+#rail .belt-bg,#mbelt .belt-bg{fill:none;stroke:var(--ink);stroke-opacity:.14;stroke-width:1.4}
+#rail .wheel,#mbelt .wheel{fill:none;stroke:var(--ink);stroke-width:2.2}
+#rail .spoke,#mbelt .spoke{stroke:var(--ink);stroke-opacity:.3;stroke-width:1.6}
+#rail .barA,#mbelt .barA{fill:none;stroke:var(--accent);stroke-width:4.6;stroke-linecap:round;transition:stroke .5s var(--ease)}
+#rail .barB,#mbelt .barB{fill:none;stroke:var(--accent2);stroke-width:4.6;stroke-linecap:round;transition:stroke .5s var(--ease)}
+/* z-index has to clear #rail (55) — the rail paints an 88%-opaque frosted panel
+   over the same column, which was washing the label out to nearly nothing. */
+#railLabel{position:fixed;left:0;top:50%;width:var(--rail);z-index:56;pointer-events:none;
+  font-family:var(--m);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;
+  display:flex;justify-content:center;opacity:.62;color:var(--ink)}
+@media(max-width:980px){ :root{--rail:0px} #rail,#railLabel{display:none} }
+/* A case page draws its own belt, horizontally, under the pictures. The
+   vertical one would be a second belt saying the same thing -- and it sat
+   on top of the horizontal belt's left wheel. So the page runs without it. */
+html[data-rail="off"]{--rail:0px}
+html[data-rail="off"] #rail,html[data-rail="off"] #railLabel,
+html[data-rail="off"] #mbelt{display:none}
+html[data-rail="off"] body{padding-bottom:0}
+
+/* ---------- the belt, laid flat (mobile) ----------
+   The vertical rail is 88px and also drives the page's left padding, so on a
+   phone it would eat a quarter of the width. Same machine, turned 90 degrees,
+   pinned to the bottom edge where it collides with nothing. */
+#mbelt{position:fixed;left:0;right:0;bottom:0;height:26px;z-index:60;display:none;
+  pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px);
+  /* the same frosted panel the vertical rail paints, so text scrolling past
+     underneath stays readable instead of colliding with the linework */
+  background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);
+  border-top:1px solid rgba(35,26,21,.08)}
+#mbelt svg{display:block;width:100%;height:26px;overflow:visible}
+@media(max-width:980px){ #mbelt{display:block} body{padding-bottom:26px} }
+@media (prefers-reduced-motion:reduce){ #mbelt{display:none} }
+
+/* ---------- nav ---------- */
+header{position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;gap:30px;
+  padding:16px 32px 16px calc(32px + var(--rail));backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--paper) 82%,transparent);
+  border-bottom:1px solid rgba(35,26,21,.07);transition:left .3s}
+/* Hovering the wordmark turns it into the outline drawing and gives the two
+   wheels the collision colours. fill-opacity and stroke-width animate; a
+   fill:none swap would snap, since none is not interpolable from a colour.
+   Path order is the mark's own: 10-13 are the upper wheel, 14-17 the lower. */
+/* the belt keeps a stroke even at rest, pinned to screen pixels so it never
+   drops below a hairline no matter how small the mark is drawn */
+header .mk svg .belt{stroke-width:1.4px;vector-effect:non-scaling-stroke}
+header .mk:hover svg .belt{stroke-width:1.8px}
+header .mk svg path{stroke-width:0;stroke:var(--ink);
+  transition:fill-opacity .3s var(--ease),stroke-width .3s var(--ease),stroke .3s var(--ease)}
+header .mk:hover svg path{fill-opacity:0;stroke-width:4}
+header .mk:hover svg path:nth-of-type(n+10):nth-of-type(-n+13){stroke:var(--red)}
+header .mk:hover svg path:nth-of-type(n+14){stroke:var(--blue)}
+body.darknav header .mk svg path{stroke:var(--paper)}
+@media (prefers-reduced-motion:reduce){ header .mk svg path{transition:none} }
+header .mk{width:74px;display:flex;align-items:center}
+header .mk svg{width:100%;height:auto}
+nav{display:flex;gap:30px;align-items:center;font-size:14.5px;font-weight:500;position:relative}
+header nav#nav{margin-left:auto}   /* keeps nav + toggle together on the right */
+nav a{color:inherit;text-decoration:none;position:relative;padding:4px 0;
+  transition:color .3s var(--ease)}
+nav a:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:3px}
+body.darknav header{background:color-mix(in srgb,var(--ink) 84%,transparent);
+  border-bottom-color:rgba(250,249,247,.12);color:var(--paper)}
+body.darknav header .mk svg *[fill]:not([fill="none"]){fill:var(--paper)}
+body.darknav header .mk svg *[stroke]:not([stroke="none"]){stroke:var(--paper)}
+/* the toggle runs the same collision as the hero buttons, at toggle scale */
+.langtog{position:relative;overflow:hidden;isolation:isolate;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:58px;height:30px;border-radius:999px;border:1.5px solid rgba(35,26,21,.28);
+  font-family:var(--b);font-weight:600;font-size:13px;text-decoration:none;color:var(--ink);
+  --fill:var(--yellow);
+  transition:color .08s linear .48s,border-color .36s var(--ease) .18s,background-color 0s linear .5s}
+.langtog .ball{position:absolute;top:50%;left:50%;z-index:1;
+  transition:transform .46s cubic-bezier(.5,.02,.72,.24)}
+.langtog .ball i{display:block;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+  background:var(--fill);transform:scale(1);transition:transform .32s var(--ease) .44s}
+.langtog .ball.l{transform:translateX(-52px)}
+.langtog .ball.r{transform:translateX(52px)}
+.langtog:hover .ball,.langtog:focus-visible .ball{transform:translateX(0)}
+.langtog:hover .ball i,.langtog:focus-visible .ball i{transform:scale(4)}
+.langtog:hover,.langtog:focus-visible{color:var(--ink);border-color:var(--ink);background:var(--fill)}
+.langtog .lt-label{position:relative;z-index:2}
+body.darknav .langtog{border-color:rgba(250,249,247,.34);color:var(--paper)}
+body.darknav .langtog:hover,body.darknav .langtog:focus-visible{color:var(--ink);border-color:var(--yellow)}
+@media (prefers-reduced-motion:reduce){ .langtog .ball,.langtog .ball i{transition:none} }
+/* The nav used to be hidden on small screens, which was survivable while every
+   link was an anchor on this page. Now they are separate pages, so hiding them
+   makes those pages unreachable on a phone. It becomes a scrolling strip. */
+@media(max-width:860px){
+  header{flex-wrap:wrap;padding:10px 20px 0;row-gap:2px}
+  nav#nav{order:3;width:100%;gap:20px;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-ms-overflow-style:none;
+    /* the links sit right, under the toggle. margin-left:auto on the first
+       child rather than justify-content:flex-end -- with an overflowing
+       scroller, flex-end makes the leading items unreachable. The fade is on
+       the LEFT now, because that is the edge anything overflows past. */
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 8%,#000 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 8%,#000 100%)}
+  nav#nav > :first-child{margin-left:auto}
+  nav#nav::-webkit-scrollbar{display:none}
+  nav a.nl{font-size:15px;padding-bottom:15px;flex:none}
+  nav a.nl .nfx{bottom:2px}
+  nav a.nl .nfx{height:11px}
+  .langtog{margin-left:auto;flex:none}
+}
+
+/* ---------- hero ---------- */
+#hero{padding-top:170px;padding-bottom:90px;min-height:100vh;display:flex;align-items:center}
+#hero .wrap{width:100%}
+.heromark{position:relative;width:min(430px,62vw);margin-bottom:44px}
+.heromark svg{width:100%;height:auto;overflow:visible}
+.heromark .intro{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* the caption: the mark explains itself here, so the headline does not have to */
+.capline{font-family:var(--m);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  opacity:.5;margin:0 0 30px}
+/* the hero mark flies into the nav slot on scroll — never two logos at once */
+#hmark.handing{visibility:hidden}
+#flymark{position:fixed;transform-origin:0 0;z-index:60;pointer-events:none;will-change:transform}
+#flymark svg{width:100%;height:auto;display:block}
+@media (prefers-reduced-motion:reduce){ #flymark{display:none} #hmark.handing{visibility:visible} }
+.hero-sub{margin-top:30px;max-width:44ch;font-size:clamp(17px,1.7vw,20px);opacity:.78}
+.scrollcue{margin-top:56px;font-family:var(--m);font-size:11.5px;letter-spacing:.2em;
+  text-transform:uppercase;opacity:.5;display:flex;align-items:center;gap:12px}
+.scrollcue .dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:bob 1.6s var(--ease) infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+
+/* hero actions */
+.hero-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:38px;align-items:center}
+/* Buttons: two balls fly in from the ends, meet in the middle, then bloom out.
+   Travel and bloom are separate transitions on nested elements so the sequence
+   reverses cleanly on mouse-out; a keyframe animation would snap back. */
+.cta{position:relative;overflow:hidden;isolation:isolate;
+  display:inline-flex;align-items:center;gap:12px;text-decoration:none;
+  font-family:var(--b);font-weight:600;font-size:16px;letter-spacing:-.01em;
+  padding:15px 26px;border-radius:999px;border:2px solid var(--ink);
+  background:var(--ink);color:var(--paper);--fill:var(--yellow);
+  /* the balls paint the yellow, but the element's own background stayed ink —
+     the cursor reads the ground from computed background-color, so it thought
+     the hovered (visibly yellow) button was dark and turned its ring yellow,
+     making the ring vanish. The background now follows the bloom. */
+  transition:color .08s linear .58s,border-color .4s var(--ease) .2s,
+             background-color 0s linear .6s}
+.cta .lab,.cta .arr{position:relative;z-index:2}
+.cta .arr{display:inline-block;transition:transform .3s var(--ease)}
+.cta:hover .arr{transform:translateX(5px)}
+.cta .ball{position:absolute;top:50%;left:50%;z-index:1;
+  /* accelerating in — an ease-out covers most of the distance in the first
+     frames and you never see two separate balls */
+  transition:transform .55s cubic-bezier(.5,.02,.72,.24)}
+.cta .ball i{display:block;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
+  background:var(--fill);transform:scale(1);transition:transform .38s var(--ease) .52s}
+.cta .ball.l{transform:translateX(-190px)}
+.cta .ball.r{transform:translateX(190px)}
+.cta:hover .ball,.cta:focus-visible .ball{transform:translateX(0)}
+.cta:hover .ball i,.cta:focus-visible .ball i{transform:scale(6)}
+.cta:hover,.cta:focus-visible{color:var(--ink);border-color:var(--ink);background:var(--fill)}
+.cta.ghost{background:none;color:var(--ink);border-color:rgba(35,26,21,.28)}
+.cta:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){
+  .cta .ball,.cta .ball i{transition:none}
+  .cta:hover{background:var(--yellow)}
+}
+
+/* ---------- stations ---------- */
+.stations{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:56px}
+@media(max-width:1180px){.stations{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){.stations{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.stations{grid-template-columns:1fr}}
+.st{background:var(--paper);padding:30px 22px 88px;position:relative;display:block;
+  color:inherit;text-decoration:none;
+  box-shadow:0 0 0 1px rgba(35,26,21,.13);transition:background .35s,color .35s}
+.st .stgo{position:absolute;left:22px;bottom:26px;width:20px;height:17px;
+  opacity:0;transform:translateX(-6px);transition:opacity .3s var(--ease),transform .38s var(--ease)}
+.st .stgo svg{width:100%;height:100%;display:block;overflow:visible}
+.st .stgo path{fill:var(--yellow)}
+.st:hover .stgo,.st:focus-visible .stgo{opacity:1;transform:translateX(0)}
+.st .n{font-family:var(--m);font-size:11px;letter-spacing:.14em;opacity:.45;margin-bottom:22px;display:block}
+.st h3{margin-bottom:10px;font-size:clamp(19px,1.55vw,22px)}
+.st p{font-size:14.5px;opacity:.7;margin:0}
+.st .gl{position:absolute;right:20px;bottom:20px;width:56px;height:56px;opacity:.55;
+  transition:opacity .35s,transform .6s var(--ease)}
+.st .gl svg *[stroke]:not([stroke="none"]){stroke-width:4.2}
+.st .gl svg{width:100%;height:100%;display:block;overflow:visible}
+.st:hover{background:var(--ink);color:var(--paper)}
+.st:hover .gl{opacity:1;transform:scale(1.06)}
+.st:hover .gl [stroke]{stroke:var(--yellow)}
+.st:hover p,.st:hover .n{opacity:.8}
+
+/* ---------- work / chameleon ---------- */
+#work{background:var(--paper)}
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;margin-top:52px}
+.card{position:relative;border-radius:3px;overflow:hidden;cursor:pointer;
+  background:#fff;border:1px solid rgba(35,26,21,.1);
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.card:hover{transform:translateY(-7px);box-shadow:0 18px 44px -18px rgba(35,26,21,.4)}
+/* placeholder cover: the library's own tiles — a yellow roundel with ink
+   linework, on ink. Obviously temporary, obviously ours, and no new colours. */
+.card .sw{height:190px;position:relative;overflow:hidden;display:flex;align-items:center;
+  justify-content:center;background:var(--ink)}
+.card .swmark{width:132px;height:132px;display:block;
+  transition:transform .5s var(--ease)}
+.card:hover .swmark{transform:scale(1.06)}
+.card .swmark svg{width:100%;height:100%;display:block}
+
+
+
+.card .sw::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 90% at 30% 10%,rgba(255,255,255,.16),transparent 60%)}
+.card .meta{padding:20px 22px 24px}
+.card .tag{font-family:var(--m);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+.card h3{margin:8px 0 0;font-size:22px}
+.card .bar{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.card:hover .bar{transform:scaleX(1)}
+.chamnote{margin-top:26px;font-family:var(--m);font-size:11.5px;letter-spacing:.06em;opacity:.5}
+
+/* ---------- before / after ---------- */
+.ba{position:relative;margin-top:48px;border:1px solid rgba(35,26,21,.14);
+  height:min(430px,62vw);overflow:hidden;user-select:none;touch-action:none;cursor:ew-resize;background:#fff}
+.ba .pane{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px}
+.ba .after{clip-path:inset(0 0 0 50%);background:var(--ink)}
+.ba .lab{position:absolute;top:16px;font-family:var(--m);font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.6}
+.ba .before .lab{left:20px}
+.ba .after .lab{right:20px;color:var(--yellow);opacity:1}
+.ba .handle{position:absolute;top:0;bottom:0;width:2px;background:var(--yellow);left:50%;z-index:5}
+.ba .handle::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:44px;height:44px;border-radius:50%;background:var(--yellow);
+  box-shadow:0 0 0 6px rgba(250,249,247,.55)}
+.ba .handle::before{content:"⇤ ⇥";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:2;font-size:12px;font-family:var(--m);color:var(--ink)}
+.dull{font-family:Arial,Helvetica,sans-serif;font-size:clamp(26px,4vw,44px);letter-spacing:.22em;color:#9a9a9a}
+.sharp{font-family:var(--h);font-weight:800;font-size:clamp(34px,5.4vw,62px);letter-spacing:-.03em;color:var(--paper)}
+
+/* ---------- playground ---------- */
+#play{background:var(--ink);color:var(--paper)}
+#play .eyebrow{color:var(--yellow)}
+#play .eyebrow{--eb-mark:var(--yellow)}
+.pgwrap{margin-top:44px;border:1px solid rgba(250,249,247,.18);height:min(480px,68vw);position:relative;overflow:hidden;
+  background:
+    linear-gradient(rgba(250,249,247,.07) 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,rgba(250,249,247,.07) 1px,transparent 1px) 0 0/40px 40px}
+.chip{position:absolute;width:78px;height:78px;cursor:grab;touch-action:none;
+  transition:box-shadow .25s;display:flex;align-items:center;justify-content:center}
+.chip svg{width:100%;height:100%;pointer-events:none}
+.chip.drag{cursor:grabbing;z-index:9;filter:drop-shadow(0 10px 22px rgba(0,0,0,.5))}
+.pgbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{font-family:var(--m);font-size:12px;letter-spacing:.09em;text-transform:uppercase;
+  padding:11px 18px;border-radius:999px;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer;
+  transition:background .25s,color .25s}
+.btn:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+
+/* ---------- why tool ---------- */
+.q{margin-top:44px;max-width:760px}
+/* step position, in the same dash language as the voices belt --
+   but these accumulate, because a quiz advances and a carousel cycles */
+.qprog{display:flex;gap:7px;margin-bottom:22px}
+.qdot{position:relative;width:28px;height:2px;background:rgba(35,26,21,.16);overflow:hidden}
+.qdot i{position:absolute;inset:0;display:block;background:var(--blue);
+  transform:scaleX(0);transform-origin:left center;transition:transform .45s var(--ease)}
+.qdot.on i{transform:scaleX(1)}
+.qstep{display:none}
+.qstep.on{display:block;animation:fade .5s var(--ease)}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.qh{font-family:var(--m);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin-bottom:14px}
+.qopts{display:grid;gap:10px;margin-top:26px}
+.qopt{text-align:left;padding:18px 22px;border:1.5px solid rgba(35,26,21,.2);background:none;
+  font-family:var(--b);font-size:16.5px;cursor:pointer;color:inherit;
+  transition:border-color .25s,background .25s,transform .25s var(--ease)}
+.qopt:hover{border-color:var(--accent);background:#fff;transform:translateX(6px)}
+.result{border-left:5px solid var(--yellow);padding:6px 0 6px 26px;margin-top:14px}
+/* the diagnosis leads, the prescription follows it a step quieter */
+.result .qdx{font-family:var(--h);font-weight:800;font-size:clamp(21px,2.5vw,30px);
+  letter-spacing:-.022em;line-height:1.24;margin:0}
+.result .qrx{font-size:16.5px;line-height:1.6;opacity:.74;margin:16px 0 0;max-width:60ch}
+.result .qfollow{font-size:15.5px;line-height:1.6;opacity:.62;margin:22px 0 0;max-width:60ch}
+/* .more carries a 46px top margin as a section-ending link; inside this row it
+   is one of two peers, so the margin has to go or the two sit on different
+   baselines and look like a mistake waiting to overlap. */
+/* Hidden from people and from screen readers both -- only a script fills it in,
+   and anything that does is answered with a cheerful 200 and dropped. */
+.ff-hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  white-space:nowrap;pointer-events:none}
+.ff-cf{margin:2px 0 0}
+.ff-msg{margin:18px 0 0;font-size:15.5px;line-height:1.5;min-height:1.4em}
+.ff-msg.err{color:var(--red)}
+.foot-form.sending .ff-send{opacity:.55;pointer-events:none}
+.qacts{display:flex;align-items:center;gap:20px 28px;flex-wrap:wrap;margin-top:28px}
+.qacts .more{margin-top:0}
+
+/* ---------- who ---------- */
+.who{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:start}
+@media(max-width:860px){.who{grid-template-columns:1fr;gap:34px}}
+.facts{border-top:1px solid rgba(35,26,21,.16)}
+.fact{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid rgba(35,26,21,.16);font-size:15px}
+.fact b{font-family:var(--m);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;opacity:.5;font-weight:400}
+
+
+/* ---------- additions for the Astro build ---------- */
+header .mk{color:inherit;text-decoration:none}
+.card{color:inherit;text-decoration:none;display:block}
+.card .sw img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* case study pages */
+#case{padding-top:170px}
+.case-body{max-width:66ch;margin-top:40px;font-size:17px;line-height:1.65}
+.case-body p{margin:0 0 1.1em}
+.case-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:48px}
+.case-gallery img{width:100%;height:auto;display:block}
+
+
+/* ---------- the cursor: an open ring that becomes the wheel ---------- */
+#wcur{position:fixed;left:0;top:0;width:0;height:0;z-index:99;pointer-events:none;opacity:0;
+  transition:opacity .2s var(--ease);
+  --wc-a:var(--blue);   /* the blue role — becomes yellow on ink */
+  --wc-b:var(--red)}    /* the red role — holds on every ground */
+#wcur svg{position:absolute;left:-44px;top:-44px;width:88px;height:88px;overflow:visible}
+body.wcur-on #wcur{opacity:1}
+.wc-out{fill:none;stroke:var(--wc-a);stroke-linecap:butt}
+.wc-in{fill:none;stroke:var(--wc-b);stroke-linecap:butt}
+.wc-mid{fill:none;stroke:var(--wc-b);stroke-linecap:butt}
+body.wcur-ink #wcur{--wc-a:var(--yellow)}
+body.wcur-hide-native,body.wcur-hide-native a,body.wcur-hide-native button,
+body.wcur-hide-native .card,body.wcur-hide-native .chip,body.wcur-hide-native .fchip{cursor:none}
+@media (pointer:coarse){ #wcur{display:none} body.wcur-hide-native{cursor:auto} }
+@media (prefers-reduced-motion:reduce){ #wcur{display:none} body.wcur-hide-native{cursor:auto} }
+
+/* ---------- the golden circle: WHY / HOW / WHAT ---------- */
+.stage{display:flex;align-items:baseline;gap:14px;margin-bottom:30px;
+  font-family:var(--m);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);
+  transition:color .5s var(--ease)}
+.stage-n{font-size:30px;letter-spacing:.02em;font-weight:500;line-height:1;
+  color:var(--ink);opacity:.16}
+h2.belief{font-size:clamp(28px,4.1vw,52px);line-height:1.06;max-width:19ch}
+.belief-body{margin-top:32px;max-width:60ch;font-size:clamp(16.5px,1.65vw,18.5px);line-height:1.62;opacity:.78}
+.belief-body p{margin:0 0 1.05em}
+.belief-body p:last-child{margin-bottom:0}
+.payoff{margin:40px 0 0;font-family:var(--h);font-weight:800;letter-spacing:-.025em;
+  font-size:clamp(22px,3vw,34px);line-height:1.1;max-width:20ch;
+  border-left:5px solid var(--yellow);padding-left:22px}
+
+.filter{margin-top:50px;max-width:58ch;background:var(--ink);color:var(--paper);padding:30px 32px}
+.filter b{display:block;font-family:var(--m);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  font-weight:400;color:var(--yellow);margin-bottom:12px}
+.filter p{margin:0;font-size:16.5px;line-height:1.55;opacity:.92}
+
+#railLabel{transition:font-size .4s var(--ease),opacity .4s var(--ease),letter-spacing .4s var(--ease)}
+#railLabel.big{font-size:15px;letter-spacing:.32em;opacity:1;font-weight:600;color:var(--accent)}
+
+
+/* 繁中 needs more room between lines than the Latin setting does */
+html[data-lang="zh"] h1{line-height:1.16}
+html[data-lang="zh"] h2{line-height:1.22}
+html[data-lang="zh"] h2.belief{line-height:1.28;max-width:26ch}
+html[data-lang="zh"] h3{line-height:1.32}
+html[data-lang="zh"] .payoff{line-height:1.3;max-width:24ch}
+html[data-lang="zh"] .lede{line-height:1.62}
+
+
+/* the eyebrow separator is boom-07-tangent-cross — the collision, in miniature,
+   doing a functional job. It replaces a middot that clashed with 'Inc.' */
+/* P3 spacing: the leading mark gets clearly more air than the separator, so the
+   line groups as [mark] · [item / item] rather than two icon-and-label pairs */
+#hero .eyebrow{gap:0}
+#hero .eyebrow::before{margin-right:21px}
+#hero .eyebrow .sep{display:inline-block;width:11px;height:9px;overflow:visible;
+  margin:0 11px;flex:none}
+#hero .eyebrow .zh-mark{margin-right:7px}
+
+/* the term note: the first paragraph of WHY does a job the others don't —
+   it corrects what the reader thinks 'business design' means, so it leads */
+.belief-body .term{font-weight:500;border-left:2px solid var(--red);padding-left:18px;
+  margin-bottom:26px}
+html[data-lang="zh"] .belief-body .term{border-left-color:var(--blue)}
+
+/* ---------- selection ----------
+   This was a thick yellow underline drawn behind the lower part of the glyphs,
+   which looked better but did not survive real use — text-decoration inside
+   ::selection is honoured inconsistently and there is no fallback when it is
+   dropped, so the highlight simply vanishes. A background always paints. */
+::selection{background:var(--yellow);color:var(--ink)}
+/* on the yellow footer a yellow highlight is nothing, so it inverts */
+footer#talk ::selection,footer#talk::selection{background:var(--ink);color:var(--yellow)}
+
+/* ---------- nav: the toggle, seen from above ---------- */
+/* No bottom padding: .nfx is absolutely positioned, so the padding was only
+   reserving room for it -- and an asymmetric box pushed the words ~9px above
+   the toggle and the mark. The underline hangs below the box instead. */
+nav a.nl{position:relative;white-space:nowrap}
+.nfx{position:absolute;left:0;bottom:-17px;width:100%;height:14px;pointer-events:none}
+.nfx svg{width:100%;height:100%;display:block;overflow:visible}
+nav a.nl.here{color:var(--ink)}
+body.darknav nav a.nl.here{color:var(--paper)}
+/* the track the knob rides in */
+.ntrk{stroke:currentColor;stroke-width:1.4;opacity:.16;stroke-linecap:round;fill:none}
+.npaint{stroke-width:2;stroke-linecap:round;fill:none}
+.nknob{stroke-width:1.8}
+@media (prefers-reduced-motion:reduce){ .nfx{display:none} }
+
+
+/* ---------- the footer is the ending: ink on yellow, the one pairing the CIS allows ---------- */
+footer#talk{background:var(--yellow);color:var(--ink);padding:104px 0 34px;margin-top:0;
+  scroll-margin-top:0}
+footer#talk .eyebrow{color:var(--ink)}
+footer#talk .eyebrow{--eb-mark:var(--ink)}
+.foot-ask h2{font-size:clamp(30px,4.4vw,54px);line-height:1.04;max-width:17ch}
+html[data-lang="zh"] .foot-ask h2{line-height:1.26;max-width:22ch}
+.foot-sub{margin:20px 0 0;max-width:46ch;font-size:clamp(16px,1.7vw,18.5px);line-height:1.5;opacity:.72}
+.big-mail{font-family:var(--h);font-weight:800;letter-spacing:-.035em;
+  font-size:clamp(26px,5vw,58px);line-height:1;text-decoration:none;color:var(--ink);
+  display:inline-block;margin-top:30px;border-bottom:3px solid transparent;transition:border-color .3s var(--ease)}
+.big-mail:hover{border-bottom-color:var(--ink)}
+
+.foot-form{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;margin-top:46px;max-width:660px}
+.ff{display:flex;flex-direction:column;gap:7px}
+.ff-wide{grid-column:1 / -1}
+/* the one qualifier row — a chip list, not a wizard */
+.ff-chips{display:flex;flex-direction:column;gap:10px;margin-bottom:4px}
+.ff-chips-l{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.62}
+.ff-chiprow{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{position:static;width:auto;height:auto;font-family:var(--b);font-weight:600;font-size:14px;
+  line-height:1;padding:9px 15px;border-radius:999px;border:1.5px solid rgba(35,26,21,.3);
+  background:transparent;color:var(--ink);cursor:pointer;
+  transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease)}
+/* on the yellow ground the hover fill has to be paper, not ink --
+   ink is the SELECTED state and the two must not be confusable */
+.fchip:hover{border-color:var(--ink);background:var(--paper)}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--yellow);border-color:var(--ink)}
+.fchip:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.ff span{font-family:var(--m);font-size:11px;letter-spacing:.15em;text-transform:uppercase;opacity:.62}
+.ff input,.ff textarea{font-family:var(--b);font-size:16px;color:var(--ink);
+  background:none;border:0;border-bottom:2px solid rgba(35,26,21,.3);padding:9px 2px;
+  transition:border-color .25s var(--ease);resize:vertical}
+.ff input:focus,.ff textarea:focus{outline:none;border-bottom-color:var(--ink)}
+/* same ball collision as the hero CTAs, but blooming paper instead of yellow --
+   a yellow bloom is invisible on the yellow footer */
+.ff-send{grid-column:1 / -1;justify-self:start;--fill:var(--paper);
+  color:var(--yellow);padding:15px 30px;cursor:pointer}
+.ff-send:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){ .ff-send:hover{background:var(--paper)} }
+
+.foot-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:32px;
+  margin-top:80px;padding-top:34px;border-top:2px solid rgba(35,26,21,.25)}
+.foot-cols > div{display:flex;flex-direction:column;gap:7px;font-size:14.5px}
+.foot-cols b{font-family:var(--m);font-size:11px;letter-spacing:.15em;text-transform:uppercase;
+  font-weight:400;opacity:.6;margin-bottom:5px}
+.foot-cols a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;
+  align-self:flex-start;transition:border-color .25s var(--ease)}
+.foot-cols a:hover{border-bottom-color:var(--ink)}
+.foot-kh{font-weight:600}
+/* each Phnom Penh company is a link with its own line under it */
+.foot-khrow{display:flex;flex-direction:column;gap:3px}
+.foot-khrow + .foot-khrow{margin-top:9px}
+.foot-khrow i{font-style:normal;opacity:.6;font-size:13.5px;line-height:1.35}
+
+.foot-base{display:flex;flex-wrap:wrap;gap:10px 26px;justify-content:space-between;
+  margin-top:58px;padding-top:22px;border-top:1px solid rgba(35,26,21,.2);
+  font-family:var(--m);font-size:11px;letter-spacing:.09em;opacity:.6}
+@media(max-width:640px){
+  footer#talk{padding-top:64px}
+  .foot-form{grid-template-columns:1fr;margin-top:34px}
+  .foot-cols{margin-top:54px}
+}
+
+.foot-note{margin:16px 0 0;font-family:var(--m);font-size:11px;letter-spacing:.07em;opacity:.55}
+
+.who-more{margin-top:18px;max-width:58ch;font-size:16.5px;line-height:1.6;opacity:.75}
+html[data-lang="zh"] .who-more{line-height:1.72}
+/* the closing proof: same size as the body around it, but not greyed back */
+.who-proof{opacity:1;font-weight:600;font-size:17px;line-height:1.6;
+  border-top:1px solid rgba(35,26,21,.14);padding-top:22px;margin-top:28px}
+
+/* ---------- voices: what clients said, in the language they said it ---------- */
+.vnote{font-family:var(--m);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--red);margin:14px 0 0}
+/* three in view, four on the belt: the track indexes one card at a time */
+.voice-rail{overflow:hidden;margin-top:52px}
+.voice-track{display:flex;gap:22px;align-items:stretch;
+  transition:transform .72s var(--ease);will-change:transform}
+.voice{flex:0 0 calc((100% - 44px) / 3);margin:0;padding:26px 24px 22px;
+  display:flex;flex-direction:column;
+  box-shadow:inset 0 0 0 1px rgba(35,26,21,.14);border-radius:2px}
+@media (max-width:1180px){ .voice{flex-basis:calc((100% - 22px) / 2)} }
+.voice .vq{width:22px;height:22px;display:block;margin-bottom:16px}
+.voice blockquote{margin:0;font-family:var(--b);font-weight:600;font-size:17px;line-height:1.42;
+  letter-spacing:-.01em}
+.voice .vt{margin:12px 0 0;font-size:15.5px;line-height:1.5;opacity:.72}
+.voice figcaption{margin-top:auto;padding-top:20px;display:flex;flex-direction:column;gap:3px}
+.voice .vn{font-family:var(--b);font-weight:700;font-size:14px}
+.voice .vr{font-family:var(--m);font-size:11.5px;letter-spacing:.06em;opacity:.55}
+@media (max-width:860px){ .voice-rail{margin-top:36px} .voice-track{gap:18px} .voice{flex-basis:100%} }
+/* station ticks under the rail, one per quote */
+.vdots{display:flex;gap:7px;margin-top:24px}
+.vdot{position:relative;width:28px;height:2px;background:rgba(35,26,21,.16);overflow:hidden;
+  padding:0;border:0;border-radius:0;cursor:pointer;appearance:none;
+  /* the dash is 2px tall; the hit area is not */
+  box-sizing:content-box}
+.vdot::before{content:"";position:absolute;left:0;right:0;top:-13px;bottom:-13px}
+.vdot:hover{background:rgba(35,26,21,.34)}
+.vdot:focus-visible{outline:2px solid var(--blue);outline-offset:5px}
+/* once the reader takes the wheel the dwell bar stops -- a bar that keeps
+   filling after you have chosen is the belt arguing with you */
+.vdots.manual .vdot.on i{animation:none;transform:scaleX(1)}
+.voice-track{touch-action:pan-y}
+.voice-track.drag{cursor:grabbing;transition:none}
+.vdot i{position:absolute;inset:0;display:block;background:var(--blue);
+  transform:scaleX(0);transform-origin:left center}
+/* the active dash fills across the dwell, so the advance is never a surprise */
+.vdot.on i{animation:vfill 5.2s linear forwards}
+.vdots.hold .vdot.on i{animation-play-state:paused}
+@keyframes vfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  .voice-rail{overflow-x:auto}
+  .voice-track{transition:none}
+  .vdots{display:none}
+}
+
+/* ---------- section-end link ----------
+   boom-x14-arrow-stack turned 90 degrees. One chevron sits to the right of the
+   label at rest; on hover the other four travel out from behind it and the
+   path arrives on red. Quieter standing still, and the hover builds a route
+   rather than colouring one in. */
+.more{display:inline-flex;align-items:center;gap:16px;margin-top:46px;text-decoration:none;
+  color:inherit;font-family:var(--b);font-weight:700;font-size:18px;letter-spacing:-.01em}
+.more .arrows{width:60px;height:20px;flex:none;overflow:visible;display:block}
+.more .arrows path{stroke-width:1.6;
+  transform:translateX(calc(var(--x) * 1px));
+  transition:opacity .26s var(--ease),transform .34s var(--ease);
+  transition-delay:calc(var(--i) * 70ms)}
+/* everything but the first is stacked behind it and invisible until hover */
+.more .arrows path:not(:first-child){opacity:0;transform:translateX(0)}
+.more:hover .arrows path,.more:focus-visible .arrows path{
+  opacity:1;transform:translateX(calc(var(--x) * 1px))}
+.more .mlab{box-shadow:inset 0 -2px 0 rgba(35,26,21,.22);transition:box-shadow .3s var(--ease)}
+.more:hover .mlab{box-shadow:inset 0 -2px 0 var(--red)}
+body.darknav .more{--arrow-blue:var(--yellow)}
+body.darknav .more .mlab{box-shadow:inset 0 -2px 0 rgba(250,249,247,.3)}
+@media (prefers-reduced-motion:reduce){ .more .arrows path{transition:none} }
+
+/* ---------- stub pages, until the real ones exist ---------- */
+.stub{min-height:70vh;display:flex;align-items:center}
+.stub h2{max-width:18ch}
+.stub-note{font-family:var(--m);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--red);margin:28px 0 0}
+
+/* ---------- links ----------
+   The underline used to appear on hover only, which meant a link looked like
+   plain text until you happened to be over it. It is the resting state now;
+   hover moves it to red. Buttons and the nav are excluded — they have their
+   own affordances, and the capsules already go yellow on hover. */
+.belief-body a,.lede a,.who-body a,.case-body a,.voice a,p a{
+  color:inherit;text-decoration:none;
+  box-shadow:inset 0 -2px 0 rgba(35,26,21,.28);
+  transition:box-shadow .28s var(--ease)}
+.belief-body a:hover,.lede a:hover,.who-body a:hover,.case-body a:hover,.voice a:hover,p a:hover{
+  box-shadow:inset 0 -2px 0 var(--red)}
+.more .mlab{box-shadow:inset 0 -2px 0 rgba(35,26,21,.28)}
+.big-mail{border-bottom-color:rgba(35,26,21,.3)}
+.big-mail:hover{border-bottom-color:var(--red)}
+.foot-cols a{border-bottom-color:rgba(35,26,21,.3)}
+.foot-cols a:hover{border-bottom-color:var(--ink)}
+body.darknav .more .mlab,
+#play a{box-shadow:inset 0 -2px 0 rgba(250,249,247,.34)}
+
+/* ---------- the HOW headline is a diagram ----------
+   boom-29-pulley-tile geometry without its tile: two wheels on one axis with
+   the belt between them, set between the two words so neither is subordinate.
+   The hubs are eccentric and orbit, which is how rotation reads on a circle —
+   a spoke would, but it turns each wheel into a no-entry sign. */
+.pulley-h2{display:flex;align-items:center;gap:.4em;flex-wrap:wrap;max-width:none}
+.pulley-h2 .pulley{width:2.5em;height:1.05em;flex:none;overflow:visible}
+.pulley-h2 .prim,.pulley-h2 .phub,.pulley-h2 .pbelt{fill:none;stroke-width:3;stroke-linecap:butt}
+.pulley-h2 .pbelt{stroke:var(--ink);opacity:.9}
+.pulley-h2 .pw-l *{stroke:var(--blue)}
+.pulley-h2 .pw-r *{stroke:var(--red)}
+.pulley-h2 .porb{transform-origin:0px 0px;animation:pspin 3.2s linear infinite}
+/* where there is a cursor, the hubs point at it instead of spinning -- the
+   script adds .track once it takes over, so touch keeps the spin */
+.pulley-h2 .pulley.track .porb{animation:none}
+@keyframes pspin{to{transform:rotate(360deg)}}
+html[data-lang="zh"] .pulley-h2{gap:.3em}
+@media(max-width:560px){ .pulley-h2 .pulley{width:2em;height:.84em} }
+@media (prefers-reduced-motion:reduce){ .pulley-h2 .porb{animation:none} }
+
+/* the caption names what the animation is doing, so the turning wheels read as
+   an argument rather than decoration */
+.how-cap{font-family:var(--m);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  opacity:.5;margin:18px 0 0}
+html[data-lang="zh"] .how-cap{letter-spacing:.08em;font-size:12px}
+/* the claim the whole section rests on, lifted out of the body copy */
+.how-lead{margin:30px 0 0;max-width:24ch;font-family:var(--h);font-weight:700;
+  font-size:clamp(20px,2.3vw,28px);line-height:1.28;letter-spacing:-.015em}
+html[data-lang="zh"] .how-lead{line-height:1.5;max-width:30ch}
+.belief-body b{font-weight:800;box-shadow:inset 0 -.42em 0 rgba(253,225,31,.6)}
+
+/* ---------- work archive: filters ---------- */
+.wfilter{display:flex;flex-wrap:wrap;gap:9px;margin:40px 0 8px}
+.wchip{position:relative;overflow:hidden;isolation:isolate;
+  font-family:var(--b);font-weight:600;font-size:14px;line-height:1;
+  padding:10px 17px;border-radius:999px;border:1.5px solid rgba(35,26,21,.28);
+  background:none;color:var(--ink);cursor:pointer;
+  transition:color .2s var(--ease),border-color .2s var(--ease),background-color .2s var(--ease)}
+.wchip:hover{border-color:var(--ink)}
+.wchip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.wchip:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.card{transition:opacity .32s var(--ease),transform .32s var(--ease)}
+.card.hid{display:none}
+.wempty{font-family:var(--m);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  opacity:.5;margin:40px 0 0}
+
+/* ---------- station names: outcome / method ----------
+   Same construction as the hero eyebrow — mono, uppercase, tracked, with the
+   red theta-rule slash between. The outcome leads; the method qualifies. */
+.stn{display:flex;align-items:center;gap:0;flex-wrap:wrap;
+  font-family:var(--m);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:500;margin:0 0 12px}
+.stn .stn-sl{width:10px;height:8px;flex:none;margin:0 10px;overflow:visible}
+.stn .stn-b{opacity:.62}
+html[data-lang="zh"] .stn{letter-spacing:.1em;font-size:13.5px;font-family:var(--h);font-weight:600}
+
+/* ---------- station glyphs animate by what they are ----------
+   A rotation only reads as motion on a circular form. A ladder of slashes and
+   a grid of counters have no rotational symmetry to express, so those two
+   travel a colour through themselves instead. */
+.st .gl{transform-origin:50% 50%}
+@keyframes glspin{to{transform:rotate(360deg)}}
+@keyframes glwave{0%,100%{stroke:var(--yellow)}42%{stroke:var(--red)}}
+/* the same wave for paper grounds -- yellow is invisible there (1.32:1), so the
+   station cards get the yellow version and the services page gets this one */
+@keyframes glwavePaper{0%,100%{stroke:var(--blue)}42%{stroke:var(--red)}}
+/* 顛覆: the cube does not rotate, it gets overturned -- it lifts, tumbles
+   through a full revolution, and comes down balanced on one corner, with a
+   small overshoot so the landing has weight. */
+@keyframes gltumble{
+  0%,6%    {transform:perspective(340px) translateY(0) rotateX(0deg) rotate(0deg) scale(1)}
+  26%      {transform:perspective(340px) translateY(-11%) rotateX(190deg) rotate(24deg) scale(.92)}
+  44%      {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(45deg) scale(.72)}
+  50%      {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(53deg) scale(.72)}
+  56%,78%  {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(45deg) scale(.72)}
+  100%     {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(0deg) scale(1)}
+}
+/* the services page plays it once, so there it stays overturned */
+@keyframes gltumbleLand{
+  0%,6%   {transform:perspective(340px) translateY(0) rotateX(0deg) rotate(0deg) scale(1)}
+  38%     {transform:perspective(340px) translateY(-13%) rotateX(200deg) rotate(26deg) scale(.94)}
+  74%     {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(45deg) scale(.72)}
+  84%     {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(54deg) scale(.72)}
+  100%    {transform:perspective(340px) translateY(0) rotateX(360deg) rotate(45deg) scale(.72)}
+}
+
+/* 02 brand — the notch travels around the ring */
+/* 04 marketing — the arcs sweep outward */
+.st-2:hover .gl svg,.st-4:hover .gl svg{animation:glspin 4.2s linear infinite;transform-origin:50% 50%}
+.st-4:hover .gl svg{animation-duration:6s}
+
+/* 01 strategy — the cube draws its own edges, face then depth. A wireframe is
+   structure you can see through: framed, not boxed in. */
+.st-1 .gl svg{transform-origin:50% 50%}
+.st-1:hover .gl svg{animation:gltumble 3.8s cubic-bezier(.34,1.3,.5,1) infinite}
+@keyframes gldraw{0%{stroke-dashoffset:420}46%,100%{stroke-dashoffset:0}}
+
+/* 03 digital — counters light across the grid, like a screen refreshing */
+.st-3:hover .gl circle{animation:glwave 1.5s var(--ease) infinite}
+.st-3:hover .gl circle:nth-of-type(1){animation-delay:0s}
+.st-3:hover .gl circle:nth-of-type(2){animation-delay:.07s}
+.st-3:hover .gl circle:nth-of-type(3){animation-delay:.14s}
+.st-3:hover .gl circle:nth-of-type(4){animation-delay:.07s}
+.st-3:hover .gl circle:nth-of-type(5){animation-delay:.14s}
+.st-3:hover .gl circle:nth-of-type(6){animation-delay:.21s}
+.st-3:hover .gl circle:nth-of-type(7){animation-delay:.14s}
+.st-3:hover .gl circle:nth-of-type(8){animation-delay:.21s}
+.st-3:hover .gl circle:nth-of-type(9){animation-delay:.28s}
+
+@media (prefers-reduced-motion:reduce){
+  .st:hover .gl svg,.st:hover .gl line,.st:hover .gl circle,.st:hover .gl path{animation:none}
+}
+
+/* ---------- the card's category label becomes its icon on hover ----------
+   Both live in the same slot; the text slides up and out, the icon slides in.
+   Fixed width so the title underneath never shifts. */
+.card .ctag{position:relative;display:block;height:16px;overflow:hidden}
+.card .ctag-t,.card .ctag-i{position:absolute;left:0;top:0;
+  transition:transform .34s var(--ease),opacity .28s var(--ease)}
+.card .ctag-t{font-family:var(--m);font-size:10.5px;letter-spacing:.14em;
+  text-transform:uppercase;opacity:.55;line-height:16px;white-space:nowrap}
+.card .ctag-i{width:16px;height:16px;opacity:0;transform:translateY(100%)}
+.card .ctag-i svg{width:100%;height:100%;display:block}
+.card:hover .ctag-t{transform:translateY(-100%);opacity:0}
+.card:hover .ctag-i{transform:translateY(0);opacity:1}
+@media (prefers-reduced-motion:reduce){
+  .card .ctag-t,.card .ctag-i{transition:none}
+}
+
+/* ---------- services page ----------
+   Four sections in belt order, each anchored so the homepage station cards
+   land on the right one. Alternating grounds so the belt reads as stations
+   rather than one long column. */
+.svc{padding:70px 0}
+.svc:nth-of-type(even){background:rgba(35,26,21,.035)}
+.svc-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.svc-head .n{font-family:var(--m);font-size:12px;letter-spacing:.15em;opacity:.45}
+.svc-head .stn{margin:0;font-size:clamp(22px,2.6vw,30px)}
+.svc-gl{width:42px;height:42px;margin-left:auto;opacity:.5}
+.svc-gl svg{width:100%;height:100%;display:block;overflow:visible}
+.svc-gl svg *[stroke]:not([stroke="none"]){stroke-width:4.2}
+/* the pricing caveat: a footnote to the lede, not a second lede */
+.svc-note{margin:22px 0 0;max-width:56ch;font-size:15.5px;line-height:1.6;opacity:.6}
+.svc-body{margin:20px 0 0;max-width:62ch;font-size:17px;line-height:1.62;opacity:.78}
+/* the one station without a figure: an invitation, not an apology */
+.svc-scoped{margin-top:34px;border-left:5px solid var(--yellow);padding:4px 0 4px 26px}
+.svc-scoped p{margin:0 0 18px;max-width:58ch;font-size:16.5px;line-height:1.6;opacity:.8}
+/* services now sit under their station, each declaring how it is charged —
+   a one-off event cannot share a monthly ladder with a retainer */
+.svcs{margin-top:38px;border-top:1px solid rgba(35,26,21,.13)}
+.svcs-row{padding:26px 0;border-bottom:1px solid rgba(35,26,21,.13)}
+.svcs-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.svcs-head h4{margin:0;font-family:var(--h);font-weight:800;font-size:clamp(17px,1.7vw,20px);
+  letter-spacing:-.02em}
+html[data-lang="zh"] .svcs-head h4{letter-spacing:0}
+.basis{font-family:var(--m);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  padding:4px 8px;box-shadow:inset 0 0 0 1px rgba(35,26,21,.22);opacity:.7;white-space:nowrap}
+.basis-monthly{box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue);opacity:.9}
+.basis-scoped{box-shadow:inset 0 0 0 1px var(--red);color:var(--red);opacity:.85}
+.svcs-d{margin:10px 0 0;font-size:15.5px;line-height:1.6;opacity:.74;max-width:58ch}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:22px;
+  background:rgba(35,26,21,.13)}
+/* The container's background IS the hairline grid, so empty cells show it as a
+   grey slab. Match the track count to the cards: two tiers get two columns, and
+   a lone price keeps a card's width with its own rule instead of the grid's. */
+.tiers:has(.tier:nth-child(2):last-child){grid-template-columns:repeat(2,1fr)}
+.tiers:has(.tier:only-child){grid-template-columns:minmax(0,360px);background:none;gap:0}
+.tiers:has(.tier:only-child) .tier{box-shadow:inset 0 0 0 1px rgba(35,26,21,.13)}
+.tier{background:var(--paper);padding:26px 24px 28px}
+.svc:nth-of-type(even) .tier{background:var(--paper)}
+.tier-p{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.tier-from{font-family:var(--m);font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
+.tier-p b{font-family:var(--h);font-weight:800;font-size:clamp(21px,2.2vw,26px);
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tier-per{font-family:var(--m);font-size:11.5px;opacity:.55}
+.tier h5{margin:0 0 8px;font-family:var(--b);font-weight:700;font-size:16px;letter-spacing:-.01em}
+html[data-lang="zh"] .tier h5{font-family:var(--h);font-weight:600}
+.tier p{margin:0;font-size:14.5px;line-height:1.55;opacity:.7}
+.svc-end{padding:56px 0 96px}
+@media(max-width:820px){ .tiers{grid-template-columns:1fr} .svc{padding:52px 0} }
+
+/* ---------- about page ----------
+   A numbered run down the page: the label column holds still while the prose
+   does the work, so the story reads as chapters rather than one long block. */
+.abt{padding:58px 0;border-top:1px solid rgba(35,26,21,.1)}
+.abt:first-of-type{border-top:0}
+.abt-grid{display:grid;grid-template-columns:230px minmax(0,1fr) 132px;gap:40px;align-items:start}
+.abt-side .n{font-family:var(--m);font-size:12px;letter-spacing:.15em;opacity:.45;display:block;margin-bottom:10px}
+.abt-side h3{margin:0;font-family:var(--h);font-weight:800;font-size:clamp(19px,1.9vw,23px);
+  letter-spacing:-.02em;line-height:1.15}
+html[data-lang="zh"] .abt-side h3{letter-spacing:0;line-height:1.4}
+.abt-body{max-width:62ch}
+.abt-body p{margin:0 0 18px;font-size:17px;line-height:1.66;opacity:.82}
+.abt-body p:last-child{margin-bottom:0}
+h2.abt-h{max-width:20ch}
+.abt-end{padding:48px 0 96px}
+@media(max-width:860px){
+  .abt-grid{grid-template-columns:1fr;gap:16px}
+  .abt{padding:42px 0}
+  .abt-side h3{font-size:20px}
+}
+
+/* ---------- inner-page motion ----------
+   No second progress rail: the belt on the left already is one. Instead each
+   section announces itself as it arrives, and the parts inside it land in
+   order rather than all at once. */
+
+/* the section a reader is in: number goes live, heading draws its rule */
+.abt-side .n,.svc-head .n{transition:color .4s var(--ease),opacity .4s var(--ease)}
+.abt-side h3{position:relative;display:inline-block}
+.abt-side h3::after{content:"";position:absolute;left:0;bottom:-7px;height:2px;width:100%;
+  background:var(--blue);transform:scaleX(0);transform-origin:left center;
+  transition:transform .55s var(--ease)}
+.sec-live .n{color:var(--blue);opacity:1}
+.sec-live h3::after{transform:scaleX(1)}
+
+/* paragraphs land in reading order */
+.abt-body p{opacity:0;transform:translateY(10px);
+  transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.abt-body.in p{opacity:.82;transform:none;transition-delay:calc(var(--pi) * 110ms)}
+
+/* price cards arrive left to right, each drawing its own rule first */
+.tier{position:relative;opacity:0;transform:translateY(12px);
+  transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.tiers.in .tier,.svcs.in .tier{opacity:1;transform:none;transition-delay:calc(var(--ti) * 120ms)}
+.tier::before{content:"";position:absolute;left:0;top:0;height:2px;width:100%;
+  background:var(--blue);transform:scaleX(0);transform-origin:left center;
+  transition:transform .6s var(--ease)}
+.tiers.in .tier::before,.svcs.in .tier::before{transform:scaleX(1);transition-delay:calc(var(--ti) * 120ms + 120ms)}
+
+/* the station glyph runs its own geometry once, when its section arrives */
+.svc-gl svg{transform-origin:50% 50%}
+#brand.sec-live .svc-gl svg,#marketing.sec-live .svc-gl svg{animation:glspin 5.5s linear 1}
+#strategy .svc-gl svg{transform-origin:50% 50%}
+#strategy.sec-live .svc-gl svg{animation:gltumbleLand 2.2s cubic-bezier(.34,1.28,.5,1) 1 forwards}
+#digital.sec-live .svc-gl circle{animation:glwavePaper 1.6s var(--ease) 2}
+#strategy .svc-gl path{stroke-dasharray:420;stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){
+  .abt-body p,.tier{opacity:1;transform:none;transition:none}
+  .tier::before,.abt-side h3::after{transform:scaleX(1);transition:none}
+  .svc-gl svg,.svc-gl path,.svc-gl circle{animation:none!important}
+}
+
+/* ---------- about page marks ----------
+   The library, doing work: one element per section, sized to be read rather
+   than spotted, and each moving the way its own geometry suggests. */
+.abt-side{grid-column:1;grid-row:1}
+.abt-body{grid-column:2;grid-row:1}
+.abt-mark{grid-column:3;grid-row:1;width:100%;max-width:112px;opacity:.4;
+  transition:opacity .6s var(--ease)}
+.abt-mark svg{width:100%;height:auto;display:block;overflow:visible}
+/* the cone ships with a white backing fill that would paint a hole on paper */
+.abt-mark svg [fill]:not([fill="none"]){fill:none}
+.abt-mark svg [stroke]:not([stroke="none"]){stroke-width:2.8}
+.sec-live .abt-mark{opacity:1}
+
+/* Motion follows each form's own geometry, checked against what the file
+   actually contains -- rotation only where the shape is rotationally
+   symmetric, sequence where the meaning is accumulation or arrival. */
+@keyframes mkpop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.abt-mark circle{transform-box:fill-box;transform-origin:50% 50%}
+
+/* ---------- about marks: primitives that assemble as you scroll ----------
+   --p runs 0 to 1 across each section. Nothing here is a library element:
+   the CIS kit decorates, it never represents. */
+/* --p is a registered custom property, so it can transition. Marks rest in
+   their BEFORE state and assemble while the pointer is anywhere in the section,
+   then come apart again when it leaves. Without @property support the initial
+   value of 1 applies and the mark simply sits assembled. */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+.amk{grid-column:3;grid-row:1;width:100%;max-width:118px;--p:0;
+  transition:--p 1.05s var(--ease)}
+/* the whole section is the target -- nobody hovers a margin on purpose */
+.abt:hover .amk,.abt:focus-within .amk{--p:1}
+.amk svg{width:100%;height:auto;display:block;overflow:visible}
+.amk circle,.amk line,.amk path,.amk rect{fill:none;stroke:var(--blue);stroke-width:2.6;
+  vector-effect:non-scaling-stroke}
+.amk .seed,.amk .pin{fill:var(--red);stroke:none}
+
+/* 01 one red dot, and then more of us */
+.amk-1 .sat{fill:var(--blue);stroke:none;transform-box:view-box;transform-origin:50% 50%;
+  opacity:var(--p);transform:scale(calc(0.15 + var(--p) * 0.85))}
+.amk-1 .s2{transition-delay:.05s} .amk-1 .s4{stroke:none;fill:var(--red)}
+.amk-1 .seed{transform-box:view-box;transform-origin:50% 50%;
+  transform:scale(calc(1.5 - var(--p) * 0.5))}
+
+/* 02 a circle and a triangle becoming a funnel */
+.amk-2 .tri{stroke:var(--red);transform-box:view-box;transform-origin:50% 50%;
+  transform:translate(calc(var(--p) * 0px - (1 - var(--p)) * 18px), calc((1 - var(--p)) * 16px))
+            rotate(calc((1 - var(--p)) * -24deg))}
+.amk-2 .bowl{transform-box:view-box;transform-origin:50% 50%;
+  transform:translate(calc((1 - var(--p)) * 20px), calc((1 - var(--p)) * -22px))
+            scale(calc(0.62 + var(--p) * 0.38));
+  r:calc(14px + var(--p) * 8px)}
+
+/* 03 two dots and a rule; the rule bends into a face */
+.amk-3 .eye{fill:var(--blue);stroke:none;
+  transform:translateY(calc((1 - var(--p)) * -14px));opacity:calc(0.35 + var(--p) * 0.65)}
+.amk-3 .e2{fill:var(--red)}
+.amk-3 .mouth{stroke:var(--ink);transform-box:fill-box;transform-origin:50% 0%;
+  transform:scaleY(calc(0.04 + var(--p) * 0.96))}
+
+/* 04 a ring and a cross, scattered, then a person with their arms open */
+.amk-4 .head{transform-box:view-box;transform-origin:50% 50%;
+  transform:translate(calc((1 - var(--p)) * -26px), calc((1 - var(--p)) * 40px))}
+.amk-4 .arm{stroke:var(--blue);transform-box:view-box;transform-origin:50% 50%;
+  transform:rotate(calc((1 - var(--p)) * -37deg)) translateY(calc((1 - var(--p)) * -16px))}
+.amk-4 .leg{stroke:var(--red);transform-box:view-box;transform-origin:50% 50%;
+  transform:rotate(calc((1 - var(--p)) * 37deg)) translateY(calc((1 - var(--p)) * 18px))}
+
+/* 05 the collision, then the chain of rings widening out of it */
+.amk-5 .hit{stroke:none}
+.amk-5 .hb{fill:var(--blue);transform:translateX(calc((1 - var(--p)) * -34px))}
+.amk-5 .hr{fill:var(--red);transform:translateX(calc((1 - var(--p)) * 34px))}
+.amk-5 .w{stroke:var(--blue);transform-box:view-box;transform-origin:50% 50%}
+.amk-5 .w1{opacity:calc(min(1, max(0, (var(--p) - 0.42) * 5)));
+  transform:scale(calc(0.45 + min(1, max(0, (var(--p) - 0.42) * 5)) * 0.55))}
+.amk-5 .w2{opacity:calc(min(1, max(0, (var(--p) - 0.58) * 5)));
+  transform:scale(calc(0.45 + min(1, max(0, (var(--p) - 0.58) * 5)) * 0.55))}
+.amk-5 .w3{stroke:var(--red);opacity:calc(min(1, max(0, (var(--p) - 0.74) * 5)));
+  transform:scale(calc(0.45 + min(1, max(0, (var(--p) - 0.74) * 5)) * 0.55))}
+
+/* 06 more hands behind the same work */
+.amk-6 .bk{opacity:calc(var(--p) * 0.9);transform-box:view-box;transform-origin:50% 50%;
+  transform:translateX(calc((1 - var(--p)) * -22px))}
+.amk-6 .b3{stroke:var(--red);transform:translateX(calc((1 - var(--p)) * -34px))}
+.amk-6 .fr{stroke:var(--ink)}
+
+/* 07 ten years: dot -> 0, rule -> 1, and it reads as a clock either way */
+.amk-7 .zero{fill:var(--red);fill-opacity:calc(1 - var(--p));
+  stroke:var(--blue);stroke-width:calc(var(--p) * 2.6);
+  r:calc(6px + var(--p) * 16px);cx:calc(var(--p) * 18px)}
+.amk-7 .one{stroke:var(--blue);transform-box:fill-box;transform-origin:50% 100%;
+  transform:scaleY(calc(0.08 + var(--p) * 0.92)) rotate(calc((1 - var(--p)) * -14deg));
+  opacity:calc(0.25 + var(--p) * 0.75)}
+.amk-7 .handg{transform-origin:0 0;transform:rotate(calc(var(--p) * 405deg))}
+.amk-7 .hand{stroke:var(--blue);opacity:var(--p)}
+.amk-7 .pin{fill:var(--red);stroke:none;opacity:var(--p)}
+
+@media (prefers-reduced-motion:reduce){ .amk{--p:1 !important;transition:none} }
+
+@media(max-width:1080px){ .amk{grid-column:1;grid-row:2;max-width:88px;margin-top:22px} }
+@media(max-width:860px){ .amk{grid-column:1;grid-row:2;max-width:74px;margin:6px 0} }
+@media (prefers-reduced-motion:reduce){ .amk{--p:1 !important} }
+
+/* Bounded at the bottom on purpose. Unbounded, this matched on a phone too,
+   and because it sits later in the file than the 860 rule it won -- so every
+   about chapter kept a 230px rail on a 390px screen and the reading column was
+   squeezed to 100px. A max-width query that overlaps a narrower one below it
+   has to state its floor. */
+@media(max-width:1080px) and (min-width:861px){
+  .abt-grid{grid-template-columns:230px minmax(0,1fr)}
+  .abt-mark{grid-column:1;grid-row:2;max-width:84px;margin-top:22px}
+}
+@media(max-width:860px){
+  .abt-side{grid-column:1;grid-row:1}
+  .abt-mark{grid-column:1;grid-row:2;max-width:72px;margin:4px 0 4px}
+  .abt-body{grid-column:1;grid-row:3}
+}
+@media (prefers-reduced-motion:reduce){
+  .abt-mark{opacity:.6}
+  .abt-mark svg,.abt-mark line,.abt-mark path,.abt-mark circle{animation:none!important}
+}
+
+/* ---------- chapter break ----------
+   boom-13-belt-zigzag laid flat and tiled: the belt carrying you from one
+   chapter to the next. Placed only where the rail's label changes, so it
+   always means a new chapter -- never just more page. */
+/* A chapter boundary has to be visibly bigger than an ordinary one, or the
+   belt is just decorating a gap that was already there. Measured: a
+   same-chapter boundary runs ~285px; these now run ~400. */
+.brk{padding:0 32px 0 calc(32px + var(--rail));max-width:calc(1180px + var(--rail));
+  margin:92px auto;overflow:hidden}
+/* Width comes from the system, not a percentage: one station column is a
+   quarter of the content, and the tile's own period is 28.3 x (22/20) =
+   31.13px — so the span is a whole number of periods, and the belt never ends
+   mid-zag the way an arbitrary width does. 9 periods = 280px ~= a quarter. */
+.brk span{--zz:31.13px;display:block;height:22px;width:calc(var(--zz) * 9);
+  margin:0 auto;opacity:.4;
+  /* The CIS zigzag is a RIBBON -- a closed band with two parallel edges -- not
+     a hairline. Built from its own measurements: amplitude 13.08, half-period
+     14.15, band offset 6.9. A single stroke had the right angle and none of
+     the character. */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28.3' height='20' viewBox='0 0 28.3 20'%3E%3Cpath d='M0 13.08 L14.15 0 L28.3 13.08' fill='none' stroke='%23004BEA' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M0 20 L14.15 6.92 L28.3 20' fill='none' stroke='%23004BEA' stroke-width='1.5' stroke-linejoin='miter'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;background-size:auto 30px;background-position:left center}
+@media(max-width:860px){ .brk{padding:0 22px;margin:52px auto}
+  /* at 16px tall the period is 22.64px; six of them */
+  .brk span{--zz:22.64px;height:16px;width:calc(var(--zz) * 6);background-size:auto 16px} }
+
+/* ---------- Who: boomsters, marked the same way /about marks them ---------- */
+
+.who-mark svg{width:100%;height:auto;display:block;overflow:visible}
+.who-mark svg [stroke]:not([stroke="none"]){stroke-width:2.4}
+.who-mark svg [fill]:not([fill="none"]){fill:none}
+#who:hover .who-mark{opacity:.85}
+
+/* ---------- Services intro: the belt the four stations sit on ---------- */
+
+.svc-ladder svg{width:100%;height:auto;display:block;overflow:visible}
+.svc-ladder svg [stroke]:not([stroke="none"]){stroke-width:2.4}
+.svc-ladder svg [fill]:not([fill="none"]){fill:none}
+.svc-ladder line,.svc-ladder path{stroke-dasharray:900;stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){
+  .who-mark circle,.svc-ladder line,.svc-ladder path{animation:none!important}
+}
+
+/* ---------- CIS decorative scatter ----------
+   Derived from how the CIS page itself places them: sparse, mostly small
+   (half the set is under 45pt there), both colours, off any grid. Margins
+   only — a mark that lands on a line of text is a smudge, not an identity. */
+#why,#how,#what,#work,#voices,#findwhy,#who,#services,#about{position:relative}
+.deco{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.deco-i{position:absolute;display:block;opacity:.62}
+.deco-i svg{width:100%;height:auto;display:block;overflow:visible;
+  /* they drift against the scroll, so the margins have life without anything
+     moving that a reader is trying to read */
+  transform:translateY(calc(var(--sy,0) * -0.020px));will-change:transform}
+.deco-i:nth-child(2) svg{transform:translateY(calc(var(--sy,0) * -0.036px))}
+.deco-i:nth-child(3) svg{transform:translateY(calc(var(--sy,0) * -0.012px))}
+.deco-i:nth-child(4) svg{transform:translateY(calc(var(--sy,0) * -0.028px))}
+@media (prefers-reduced-motion:reduce){ .deco-i svg{transform:none !important} }
+.deco-i svg [fill]:not([fill="none"]){fill:none}
+/* the wrap has to sit above the scatter, or a mark can land on a link */
+#why>.wrap,#how>.wrap,#what>.wrap,#work>.wrap,#voices>.wrap,
+#findwhy>.wrap,#who>.wrap,#services>.wrap,#about>.wrap{position:relative;z-index:1}
+/* the right margin is where these live, and it collapses on narrow screens */
+/* On the yellow footer the kit goes to ink: red on yellow is the one pairing
+   in the palette that will not hold, and the brand rule keeps yellow under ink. */
+footer#talk{position:relative}
+footer#talk>.wrap{position:relative;z-index:1}
+footer#talk .deco-i{opacity:.34}
+footer#talk .deco-i svg [stroke]:not([stroke="none"]){stroke:var(--ink)}
+@media(max-width:1180px){ .deco{display:none} }
+
+/* ---------- tools: a library, not a feed ----------
+   No dates anywhere. Cards are sized for a summary you can judge in one read,
+   and each carries the station glyph of the work it belongs to. */
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;margin-top:52px;
+  background:rgba(35,26,21,.13)}
+@media(max-width:820px){ .tools{grid-template-columns:1fr} }
+.tool{position:relative;display:block;background:var(--paper);padding:30px 28px 34px;
+  text-decoration:none;color:inherit;transition:background .35s var(--ease),color .35s var(--ease)}
+.tool:hover{background:var(--ink);color:var(--paper)}
+.tool-gl{position:absolute;right:22px;top:24px;width:34px;height:34px;opacity:.45;
+  transition:opacity .35s var(--ease),transform .5s var(--ease)}
+.tool-gl svg{width:100%;height:100%;display:block;overflow:visible}
+.tool-gl svg [stroke]:not([stroke="none"]){stroke-width:4.2}
+.tool:hover .tool-gl{opacity:1;transform:scale(1.08)}
+.tool:hover .tool-gl [stroke]{stroke:var(--yellow)}
+.tool-kind{font-family:var(--m);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  display:inline-block;padding:4px 8px;margin-bottom:14px;
+  box-shadow:inset 0 0 0 1px rgba(35,26,21,.28);opacity:.7}
+.tool:hover .tool-kind{box-shadow:inset 0 0 0 1px rgba(250,249,247,.4);opacity:.9}
+.tool-k{font-family:var(--m);font-size:11px;letter-spacing:.13em;text-transform:uppercase;
+  opacity:.55;display:block;margin-bottom:12px}
+.tool h3{margin:0 0 12px;font-size:clamp(20px,2vw,25px);letter-spacing:-.02em;max-width:16ch}
+.tool p{margin:0;font-size:15.5px;line-height:1.58;opacity:.75;max-width:44ch}
+.tool-wip{display:inline-block;margin-top:18px;font-family:var(--m);font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--red);
+  box-shadow:inset 0 0 0 1px currentColor;padding:5px 9px}
+.tool:hover .tool-wip{color:var(--yellow)}
+
+/* a written tool reads as a document, so the measure tightens */
+.prose{margin-top:46px;max-width:66ch}
+.prose h2{font-size:clamp(21px,2.1vw,26px);letter-spacing:-.02em;margin:44px 0 14px}
+.prose h3{font-size:19px;margin:32px 0 10px}
+.prose p{margin:0 0 18px;font-size:17px;line-height:1.68;opacity:.84}
+.prose ol,.prose ul{margin:0 0 18px;padding-left:22px;font-size:17px;line-height:1.68;opacity:.84}
+.prose li{margin-bottom:10px}
+.prose li::marker{color:var(--blue);font-family:var(--m);font-size:14px}
+.prose strong{font-weight:700}
+.prose em{opacity:.7}
+.prose>*:first-child{margin-top:0}
+
+/* ---------- the founder's photo ----------
+   Full frame, not cropped to a face: the slide behind him is making the site's
+   own argument, which is worth more than a headshot. */
+/* Chapter 04 is the only one with a photo. Its right column widens from the
+   132px mark gutter to 400px and carries both -- mark on top, photo under it,
+   top-aligned with the first paragraph. The reading column narrows for this
+   chapter alone, which reads as deliberate because it is the only chapter that
+   has anything to put there. */
+/* The founder's photo is a thumbnail the text runs around, not a column of its
+   own: the page keeps one three-column grid for every chapter, which is the
+   whole reason the about page reads as a set rather than a stack of one-offs.
+   Click it and the full picture opens -- so being small costs nothing. */
+.abt-thumb{float:right;width:200px;margin:5px 0 14px 30px;shape-outside:margin-box;
+  /* the paragraphs animate in on a transform, which gives each one a stacking
+     context that paints over the float -- the picture was visible but not
+     clickable. One line of z-index, and it is a button again. */
+  position:relative;z-index:1}
+.abt-thumb-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;
+  position:relative;border-radius:2px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(35,26,21,.12);transition:box-shadow .3s var(--ease)}
+.abt-thumb-btn img{width:100%;height:auto;display:block;
+  transition:transform .5s var(--ease)}
+.abt-thumb-btn:hover img,.abt-thumb-btn:focus-visible img{transform:scale(1.03)}
+.abt-thumb-btn:hover{box-shadow:0 0 0 1px var(--blue)}
+.abt-thumb-btn:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+/* boom-x02: the mark that means "there is more of this", sat in the corner */
+.abt-thumb-cue{position:absolute;right:8px;bottom:8px;width:19px;height:19px;
+  border-radius:50%;background:var(--paper);box-shadow:0 0 0 1.6px var(--blue);
+  opacity:.92;transition:transform .3s var(--ease)}
+.abt-thumb-cue::before,.abt-thumb-cue::after{content:"";position:absolute;background:var(--blue);
+  left:50%;top:50%;transform:translate(-50%,-50%)}
+.abt-thumb-cue::before{width:9px;height:1.6px}
+.abt-thumb-cue::after{width:1.6px;height:9px}
+.abt-thumb-btn:hover .abt-thumb-cue{transform:scale(1.16)}
+.abt-thumb figcaption{margin-top:10px;font-family:var(--m);font-size:11px;
+  letter-spacing:.05em;opacity:.5;line-height:1.5}
+
+/* the larger view */
+.lb{border:0;padding:0;background:var(--paper);max-width:min(92vw,900px);width:auto;
+  border-radius:3px;overflow:visible}
+.lb::backdrop{background:rgba(35,26,21,.82)}
+.lb img{display:block;width:100%;height:auto;border-radius:3px 3px 0 0}
+.lb-cap{margin:0;padding:14px 18px 16px;font-family:var(--m);font-size:11.5px;
+  letter-spacing:.05em;opacity:.6;line-height:1.5}
+.lb-x{position:absolute;top:-15px;right:-15px;width:44px;height:44px;border-radius:50%;
+  border:0;background:var(--ink);color:var(--paper);font-size:23px;line-height:1;
+  cursor:pointer;display:grid;place-items:center;padding:0;
+  box-shadow:0 0 0 3px var(--paper);transition:transform .25s var(--ease)}
+.lb-x:hover{transform:scale(1.08)}
+.lb-x:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+/* A modal <dialog> paints in the top layer, which is above every z-index there
+   is -- so the custom cursor sits UNDER it while `cursor:none` is still in
+   force, and there is no pointer at all over the picture. Give the arrow back
+   for as long as the lightbox is open. */
+body.lb-open,body.lb-open *{cursor:auto}
+body.lb-open .lb-x,body.lb-open .lb::backdrop{cursor:pointer}
+body.lb-open #wcur{opacity:0}
+@media(max-width:860px){
+  /* 200px of picture beside a 350px column leaves a gutter, not a paragraph.
+     Below the words, full width, which is where a supporting picture belongs.
+     At that size it is already as large as the screen allows, so the button
+     is disabled and reads as a plain picture -- no cue, no pointer, nothing
+     to tap that would only show the same thing again. */
+  /* the same width as the words it sits under -- a picture that stops short of
+     the measure reads as a mistake, not as restraint */
+  .abt-thumb{float:none;width:100%;max-width:none;margin:26px 0 0;order:3}
+  .abt-body{display:flex;flex-direction:column}
+  .abt-thumb figcaption{font-size:11.5px}
+  .lb-x{top:-13px;right:-6px}
+}
+.abt-thumb-btn:disabled{cursor:default;box-shadow:none}
+.abt-thumb-btn:disabled .abt-thumb-cue{display:none}
+.abt-thumb-btn:disabled:hover img{transform:none}
+@media (prefers-reduced-motion:reduce){
+  .abt-thumb-btn img,.abt-thumb-cue{transition:none}
+}
+
+/* inside a wrap already, so it does not re-apply the page gutters */
+/* The ask break: boom-x05-counter-row-red, at its own size. Shorter and
+   quieter than the chapter belt on purpose -- it is a smaller beat, not a
+   bigger one. Red because this is the only place on the page that asks for
+   something back. */
+.brk-ask span{--zz:auto;width:103.53px;height:23.24px;opacity:.72;
+  background-size:103.53px 23.24px;background-repeat:no-repeat;
+  background-position:center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='103.53' height='23.24' viewBox='0 0 103.53 23.24'%3E%3Cg fill='none' stroke='%23DD0D23' stroke-width='1.297'%3E%3Ccircle cx='11.62' cy='11.62' r='6.476'/%3E%3Ccircle cx='31.69' cy='11.62' r='6.476'/%3E%3Ccircle cx='51.77' cy='11.62' r='6.476'/%3E%3Ccircle cx='71.84' cy='11.62' r='6.476'/%3E%3Ccircle cx='91.91' cy='11.62' r='6.476'/%3E%3C/g%3E%3C/svg%3E")}
+.brk-inline{padding:0;margin:84px 0 72px;max-width:none}
+/* The ask break is the last thing on paper: below it the yellow starts and
+   the footer's headline is the page's own ask. No CTA section in between --
+   a link pointing at a form 200px below it is a link to nowhere. */
+
+/* ---------- work index ----------
+   The last site's covers were 190px tall and that was the whole complaint:
+   you could never see the work. The lead project runs the full width, the rest
+   run half, and every cover is an aspect ratio rather than a fixed height. */
+.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:34px;margin-top:44px}
+.wcard{display:block;color:inherit;text-decoration:none;position:relative;
+  transition:opacity .32s var(--ease),transform .32s var(--ease)}
+.wcover{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:3px;
+  background:linear-gradient(140deg,var(--a) 0%,var(--b) 100%);
+  display:grid;place-items:center;
+  transition:transform .55s var(--ease),box-shadow .55s var(--ease)}
+.wcard-lead{grid-column:1 / -1}
+.wcard-lead .wcover{aspect-ratio:21/9}
+.wcover img{width:100%;height:100%;object-fit:cover;display:block}
+/* obviously a placeholder, obviously ours: the plate number in the mono face */
+.wcover-n{font-family:var(--m);font-size:clamp(48px,7vw,104px);color:var(--paper);
+  opacity:.22;letter-spacing:.06em}
+.wcard:hover .wcover{transform:translateY(-6px);box-shadow:0 22px 50px -22px rgba(35,26,21,.45)}
+.wmeta{display:flex;gap:14px;align-items:baseline;margin-top:18px;
+  font-family:var(--m);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase}
+/* the station pair, the same shape the services page uses in its headers: the
+   group leads, the concrete word follows a red slash. Both are always there --
+   hover-only would hide half the label on every phone. */
+/* the station's own mark, at label size, beside the label it belongs to */
+.wgl{width:17px;height:17px;flex:none;display:block;opacity:.62;
+  transition:opacity .3s var(--ease)}
+.wgl svg{width:100%;height:100%;display:block;overflow:visible}
+.wgl svg [fill]:not([fill="none"]){fill:none}
+.wgl svg [stroke]:not([stroke="none"]){stroke:var(--ink);stroke-width:2.2;
+  vector-effect:non-scaling-stroke}
+.wcard:hover .wgl{opacity:1}
+.wmeta{align-items:center}
+.work-svc{margin-top:56px;padding-top:30px;border-top:1px solid rgba(35,26,21,.14)}
+/* only ever seen in a SHOW_DRAFTS build, so an unfinished case cannot be
+   mistaken for finished work while the archive is being reviewed */
+.wdraft{font-family:var(--m);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  padding:2px 7px;border-radius:2px;background:var(--red);color:var(--paper)}
+.wcat{display:inline-flex;align-items:baseline;gap:6px;font-style:normal}
+/* The concrete word carries the weight: somebody scanning this page is looking
+   for WEB or PACKAGING, not for the group it files under. */
+.wcat b{font-weight:400;opacity:.5}
+.wcat i{color:var(--red);font-style:normal;opacity:.95}
+.wcat em{font-style:normal;font-weight:600;opacity:.92;color:var(--ink)}
+.wyear{opacity:.45}
+.wcard h3{margin:8px 0 0;font-size:clamp(22px,2.3vw,30px)}
+.wsum{margin:9px 0 0;font-size:16px;line-height:1.55;opacity:.72;max-width:52ch}
+.wbar{display:block;height:2px;width:100%;background:var(--red);margin-top:16px;
+  transform:scaleX(0);transform-origin:left center;transition:transform .5s var(--ease)}
+.wcard:hover .wbar{transform:scaleX(1)}
+.wcard.hid{display:none}
+.wempty{margin-top:40px;font-family:var(--m);font-size:13px;opacity:.55}
+@media(max-width:860px){
+  .wgrid{grid-template-columns:1fr;gap:30px}
+  .wcard-lead .wcover{aspect-ratio:4/3}
+}
+
+/* ---------- case study ----------
+   One picture at a time, as big as the screen allows, and a belt underneath to
+   move between them. The belt is not decoration here -- it is the control. */
+#case{padding-top:150px}
+/* sits under the fixed nav, appears only once the h1 has gone */
+.case-bar{position:fixed;left:0;right:0;top:0;z-index:44;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(35,26,21,.09);
+  transform:translateY(-100%);opacity:0;pointer-events:none;
+  transition:transform .42s var(--ease),opacity .3s var(--ease)}
+.case-bar.on{transform:translateY(0);opacity:1;pointer-events:auto}
+.case-bar-in{display:flex;align-items:baseline;gap:18px;padding-top:13px;padding-bottom:13px;
+  flex-wrap:wrap}
+.case-bar-t{font-family:var(--h);font-weight:800;font-size:clamp(15px,1.5vw,19px);
+  letter-spacing:-.02em}
+.case-bar .wcat{font-family:var(--m);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+@media(max-width:600px){ .case-bar-t{font-size:14px} .case-bar .wcat em{font-weight:600} }
+@media (prefers-reduced-motion:reduce){ .case-bar{transition:none} }
+.case-crumb{display:flex;gap:10px;align-items:center;font-family:var(--m);
+  font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:26px}
+.case-crumb a{color:inherit}
+.case-head h1{font-size:clamp(38px,6.4vw,86px);max-width:16ch}
+.case-lede{margin:26px 0 0;font-size:clamp(18px,2.1vw,24px);line-height:1.45;max-width:46ch}
+.case-facts{display:flex;flex-wrap:wrap;gap:14px 52px;margin:38px 0 0;padding:22px 0 0;
+  border-top:1px solid rgba(35,26,21,.16)}
+.case-facts div{display:flex;flex-direction:column;gap:5px}
+.case-facts dt{font-family:var(--m);font-size:11px;letter-spacing:.13em;
+  text-transform:uppercase;opacity:.5}
+.case-facts dd{margin:0;font-size:16px}
+
+/* it is a <section>, so it inherits the global 78px band on top of its own
+   margin -- 184px of nothing between the facts and the picture */
+/* ---------- THE REEL ----------
+   The case page is the one page allowed its own layout, so the belt stops being
+   a row of controls and becomes the thing it is named after: it is drawn, it
+   runs, and the pictures ride on top of it. The active picture is centred and
+   large; its neighbours peek in at the edges so it is obvious there are more. */
+.reel{margin:56px 0 0;padding:0;overflow:hidden}
+.reel-stage{overflow:hidden}
+.reel-track{display:flex;align-items:flex-end;gap:26px;
+  transition:transform .62s var(--ease);will-change:transform}
+.cell{margin:0;flex:0 0 auto;width:min(66vw,840px);
+  transition:transform .62s var(--ease),opacity .5s var(--ease),filter .5s var(--ease);
+  transform:scale(.84);transform-origin:bottom center;opacity:.42;filter:saturate(.55)}
+.cell.on{transform:scale(1);opacity:1;filter:none}
+.cell-hit{display:grid;place-items:center;width:100%;aspect-ratio:16/10;padding:0;border:0;
+  cursor:pointer;border-radius:3px 3px 0 0;overflow:hidden;
+  background:linear-gradient(140deg,var(--a) 0%,var(--b) 100%)}
+.cell-hit img{width:100%;height:100%;object-fit:cover;display:block}
+.cell-n{font-family:var(--m);font-size:clamp(40px,6vw,120px);color:var(--paper);
+  opacity:.22;letter-spacing:.08em}
+.cell-hit:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+
+/* the belt itself: two wheels and a band, and the band actually rolls */
+/* The band runs the full width of the screen -- a conveyor does not stop at a
+   margin -- but the wheels sit on the text column, where they can be reached
+   and are not half off the viewport. So the band is one layer and the two
+   controls are another, riding on top of it. */
+.reel-belt{position:relative;height:46px;margin-top:-1px}
+.reel-ctl{display:flex;align-items:center;justify-content:space-between;
+  position:relative;z-index:1;height:100%}
+/* the wheels are the prev / next controls -- see the note in the markup */
+.reel-wheel{flex:none;width:46px;height:46px;border-radius:50%;background:var(--paper);
+  box-shadow:inset 0 0 0 2.4px var(--ink);position:relative;padding:0;border:0;
+  display:grid;place-items:center;cursor:pointer;
+  transition:box-shadow .3s var(--ease),transform .3s var(--ease),opacity .3s var(--ease)}
+/* A wheel at rest and a direction under the hand: the ring and the turning
+   spoke carry it, with the arrow no more than a grey hint. Reach for it and
+   the wheel stops being machinery -- the spoke goes, the arrow opens out, and
+   the disc fills yellow, which is the one place yellow is allowed: a ground
+   with ink sitting on it. */
+.reel-wheel::after{content:"";position:absolute;left:50%;top:4px;width:2.2px;height:12px;
+  margin-left:-1.1px;background:var(--ink);opacity:.5;border-radius:1px;
+  transform-origin:50% 19px;transform:rotate(calc(var(--roll,0) * 1deg));
+  transition:opacity .2s var(--ease)}
+.wh-ar{width:13px;height:8px;fill:none;stroke:rgba(35,26,21,.36);stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1;
+  transition:width .32s var(--ease),height .32s var(--ease),stroke .3s var(--ease)}
+.reel-wheel:hover,.reel-wheel:focus-visible{
+  background:var(--yellow);box-shadow:inset 0 0 0 2.4px var(--ink);transform:scale(1.1)}
+.reel-wheel:hover::after,.reel-wheel:focus-visible::after{opacity:0}
+.reel-wheel:hover .wh-ar,.reel-wheel:focus-visible .wh-ar{
+  width:26px;height:16px;stroke:var(--ink);stroke-width:2}
+.reel-wheel:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){ .wh-ar,.reel-wheel::after{transition:none} }
+.reel-band{position:absolute;left:0;right:0;top:50%;margin-top:-15px;height:30px;opacity:.55;
+  background-repeat:repeat-x;background-size:auto 22px;
+  background-position-x:calc(var(--roll,0) * -1px);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28.3' height='20' viewBox='0 0 28.3 20'%3E%3Cpath d='M0 13.08 L14.15 0 L28.3 13.08' fill='none' stroke='%23004BEA' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M0 20 L14.15 6.92 L28.3 20' fill='none' stroke='%23004BEA' stroke-width='1.5' stroke-linejoin='miter'/%3E%3C/svg%3E")}
+
+/* under the belt: which station this case belongs to, with the station's mark */
+.reel-foot{display:flex;align-items:center;justify-content:space-between;gap:24px;
+  flex-wrap:wrap;margin-top:20px}
+.reel-station{display:flex;align-items:center;gap:12px}
+.reel-gl{width:26px;height:26px;flex:none;display:block;opacity:.9}
+.reel-gl svg{width:100%;height:100%;display:block;overflow:visible}
+.reel-gl svg [fill]:not([fill="none"]){fill:none}
+.reel-gl svg [stroke]:not([stroke="none"]){stroke:var(--ink)}
+.reel-k{font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  opacity:.45}
+.reel-foot .wcat{font-family:var(--m);font-size:11.5px;letter-spacing:.12em;
+  text-transform:uppercase}
+.reel-right{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.reel-count{font-family:var(--m);font-size:11.5px;letter-spacing:.12em;opacity:.5}
+.reel-count b{font-weight:400;color:var(--ink)}
+/* the same five-chevron link as everywhere else, sized down to sit on the
+   foot rule rather than end a section -- one signal, in one place */
+.more-s{margin-top:0;font-size:14.5px;gap:11px}
+.more-s .arrows{width:44px;height:15px}
+/* the active frame opens; a neighbour moves the reel. Two different jobs, so
+   two different cursors -- the zoom cursor is the only hint anyone needs. */
+.cell.on .cell-hit{cursor:zoom-in}
+.cell:not(.on) .cell-hit{cursor:pointer}
+
+.reel{position:relative}
+
+/* full-window view */
+.rlb{border:0;padding:0;background:var(--ink);width:100vw;max-width:100vw;height:100vh;
+  max-height:100vh}
+.rlb::backdrop{background:var(--ink)}
+.rlb-stage{position:absolute;inset:0;display:grid;place-items:center;padding:34px}
+.rlb-stage img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.rlb-stage .cell-n{font-size:clamp(70px,16vw,240px);opacity:.3}
+.rlb-stage>div{width:min(92vw,1400px);aspect-ratio:16/10;display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--a) 0%,var(--b) 100%)}
+.rlb-cap{position:absolute;left:0;right:0;bottom:20px;margin:0;text-align:center;
+  font-family:var(--m);font-size:11.5px;letter-spacing:.14em;color:var(--paper);opacity:.6}
+/* the stage is position:absolute;inset:0 and comes after the close button in
+   the markup, so without a z-index it painted straight over it and the X was
+   unclickable. */
+.rlb .lb-x{position:absolute;top:22px;right:22px;background:var(--paper);color:var(--ink);
+  box-shadow:none;width:46px;height:46px;z-index:3}
+body.lb-open .rlb .lb-x{cursor:pointer}
+/* the cue sits on the same left edge as the foot above it, not on the viewport */
+.case-cue{display:inline-flex;align-items:center;gap:10px;margin-top:26px;
+  text-decoration:none;color:inherit;font-family:var(--m);font-size:11.5px;
+  letter-spacing:.13em;text-transform:uppercase;opacity:.6;
+  transition:opacity .3s var(--ease)}
+.case-cue:hover{opacity:1}
+.case-cue svg{width:13px;height:20px;fill:none;stroke:var(--red);stroke-width:1.8;
+  animation:cuedrop 2.4s var(--ease) infinite}
+@keyframes cuedrop{0%,72%,100%{transform:translateY(0)}84%{transform:translateY(4px)}}
+@media(max-width:860px){
+  .reel-track{gap:14px}
+  .cell{width:86vw}
+  .reel-belt{height:40px}
+  .reel-wheel{width:40px;height:40px}
+  .reel-wheel::after{height:10px;transform-origin:50% 16px}
+  .wh-ar{width:12px;height:8px}
+  .reel-wheel:hover .wh-ar,.reel-wheel:focus-visible .wh-ar{width:22px;height:14px}
+  .reel-band{height:26px;margin-top:-13px;background-size:auto 26px}
+}
+@media (prefers-reduced-motion:reduce){
+  .reel-track,.cell{transition:none}
+  .case-cue svg{animation:none}
+}
+.case-body{margin-top:74px;scroll-margin-top:110px}
+.beat{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;
+  padding:34px 0;border-top:1px solid rgba(35,26,21,.14)}
+.beat-k{font-family:var(--h);font-weight:800;font-size:clamp(17px,1.8vw,21px);
+  letter-spacing:-.02em;line-height:1.2}
+.beat-n{display:block;font-family:var(--m);font-size:12px;letter-spacing:.15em;
+  opacity:.45;margin-bottom:9px;font-weight:400}
+.beat p{margin:0;font-size:17px;line-height:1.66;opacity:.84;max-width:62ch}
+.beat-out .beat-k{color:var(--red)}
+.case-more{max-width:62ch;margin-top:40px;font-size:17px;line-height:1.66;opacity:.84}
+/* the archive, scoped to one client by a link from a case page */
+.wclient{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:34px 0 -8px}
+/* display:flex beats the hidden attribute, so the scope row showed on every
+   visit with no client name beside it -- the way out of a view nobody was in */
+.wclient[hidden]{display:none}
+.wclient-k{font-family:var(--h);font-weight:800;font-size:clamp(20px,2.4vw,28px);
+  letter-spacing:-.02em}
+.wclient-x{border:0;background:none;padding:0;cursor:pointer;color:inherit;
+  font-family:var(--m);font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;
+  opacity:.55;box-shadow:inset 0 -2px 0 rgba(35,26,21,.22);
+  transition:box-shadow .3s var(--ease),opacity .3s var(--ease)}
+.wclient-x:hover{opacity:1;box-shadow:inset 0 -2px 0 var(--red)}
+.case-next{display:flex;flex-direction:column;gap:8px;margin:96px auto 110px}
+/* the sibling strip: the same client's other cases, answered where the
+   question comes up rather than on a page of its own */
+.case-kin{margin:96px auto 0}
+/* after the client strip the next-project link is a smaller move, and it gets
+   a rule above it so the two do not read as one list */
+.case-next-after{margin-top:64px;padding-top:44px;
+  border-top:1px solid rgba(35,26,21,.14)}
+/* the client's name in the heading opens the archive scoped to them -- a grid
+   of the lot, and a URL worth sending to the client themselves */
+.kin-all{color:inherit;text-decoration:none;
+  box-shadow:inset 0 -2px 0 rgba(35,26,21,.22);transition:box-shadow .3s var(--ease)}
+.kin-all:hover{box-shadow:inset 0 -2px 0 var(--red)}
+/* four cards, always four, whatever the width -- the grid changes shape but
+   the page never says "3 more" on a laptop and "4 more" on a tablet */
+.kin{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px}
+.kin-card{text-decoration:none;color:inherit;display:block}
+.kin-sw{display:block;aspect-ratio:16/10;border-radius:3px;
+  background:linear-gradient(140deg,var(--a) 0%,var(--b) 100%);
+  transition:transform .4s var(--ease)}
+.kin-card:hover .kin-sw{transform:translateY(-4px)}
+.kin-card .wcat{display:flex;flex-wrap:wrap;margin-top:13px;font-family:var(--m);font-size:10.5px;
+  letter-spacing:.12em;text-transform:uppercase}
+.kin-card h3{font-size:17px;margin:5px 0 0;letter-spacing:-.02em}
+@media(max-width:1080px){ .kin{grid-template-columns:repeat(2,1fr);gap:24px} }
+/* on a phone four 16:10 covers is a thousand pixels of gradient, so the card
+   turns on its side instead of getting shorter */
+@media(max-width:640px){
+  .kin{grid-template-columns:1fr;gap:2px;margin-top:20px}
+  .kin-card{display:grid;grid-template-columns:88px 1fr;gap:16px;align-items:center;
+    padding:11px 0;border-top:1px solid rgba(35,26,21,.12)}
+  .kin-sw{aspect-ratio:4/3;border-radius:2px}
+  .kin-card:hover .kin-sw{transform:none}
+  .kin-card .wcat{margin-top:0}
+  .kin-card h3{font-size:16px;margin:4px 0 0}
+}
+
+/* everything past the cards: same two-level label, so the range across
+   stations is legible without the pictures */
+.kin-list{list-style:none;margin:34px 0 0;padding:0}
+.kin-list a{display:grid;grid-template-columns:minmax(190px,250px) 1fr auto;
+  gap:20px;align-items:baseline;padding:13px 0;
+  border-top:1px solid rgba(35,26,21,.12);
+  text-decoration:none;color:inherit;transition:opacity .3s var(--ease)}
+.kin-list li:last-child a{border-bottom:1px solid rgba(35,26,21,.12)}
+.kin-list a:hover{opacity:.55}
+.kin-list .wcat{font-family:var(--m);font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase}
+.kin-lt{font-family:var(--b);font-weight:600;font-size:16px}
+.kin-ly{font-family:var(--m);font-size:11.5px;letter-spacing:.1em;opacity:.45}
+@media(max-width:640px){
+  .kin-list{margin-top:24px}
+  .kin-list a{grid-template-columns:1fr auto;gap:4px 14px;padding:12px 0}
+  .kin-list .wcat{grid-column:1;order:1}
+  .kin-lt{grid-column:1;order:3}
+  .kin-ly{grid-column:2;grid-row:1;order:2}
+}
+.case-next-k{font-family:var(--m);font-size:11.5px;letter-spacing:.13em;
+  text-transform:uppercase;opacity:.5}
+/* which station the sibling case is filed at, so "More for DMH" says which
+   half of DMH you have not read yet */
+.case-next-s{margin-left:14px;font-family:var(--m);font-size:11px;
+  letter-spacing:.14em;text-transform:uppercase;opacity:.45;font-weight:400}
+.case-next a{font-family:var(--h);font-weight:800;font-size:clamp(26px,3.6vw,44px);
+  letter-spacing:-.03em;color:inherit;text-decoration:none;
+  box-shadow:inset 0 -3px 0 rgba(35,26,21,.2);transition:box-shadow .3s var(--ease)}
+.case-next a:hover{box-shadow:inset 0 -3px 0 var(--red)}
+@media(max-width:860px){
+  #case{padding-top:110px}
+  .beat{grid-template-columns:1fr;gap:12px;padding:26px 0}
+  .stage{aspect-ratio:4/3}
+  .thumb{flex-basis:96px}
+}
+@media (prefers-reduced-motion:reduce){
+  .plate,.thumb,.belt-rule span,.wcover{transition:none}
+}
+
+/* logo chosen in the admin */
+header .mk-img{width:auto;max-width:120px}
+header .mk-img img{display:block;height:44px;width:auto;max-width:100%;object-fit:contain}

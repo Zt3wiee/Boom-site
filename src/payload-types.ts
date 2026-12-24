@@ -67,8 +67,15 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
+    'site-strings': SiteString;
+    work: Work;
     media: Media;
+    'site-images': SiteImage;
+    tools: Tool;
+    users: User;
+    tenants: Tenant;
+    door: Door;
+    'site-text': SiteText;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,20 +83,28 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
+    'site-strings': SiteStringsSelect<false> | SiteStringsSelect<true>;
+    work: WorkSelect<false> | WorkSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'site-images': SiteImagesSelect<false> | SiteImagesSelect<true>;
+    tools: ToolsSelect<false> | ToolsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    tenants: TenantsSelect<false> | TenantsSelect<true>;
+    door: DoorSelect<false> | DoorSelect<true>;
+    'site-text': SiteTextSelect<false> | SiteTextSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
-  fallbackLocale: null;
+  fallbackLocale:
+    ('false' | 'none' | 'null') | false | null | ('en' | 'zh' | 'zh-hans' | 'km') | ('en' | 'zh' | 'zh-hans' | 'km')[];
   globals: {};
   globalsSelect: {};
-  locale: null;
+  locale: 'en' | 'zh' | 'zh-hans' | 'km';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -118,11 +133,259 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * All wording on the site. Pick a Page (and Section) below, or search for a word, then click a row to edit it. Use the Language switch (top right) to edit English or Chinese.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-strings".
+ */
+export interface SiteString {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Where this text appears.
+   */
+  page?: ('home' | 'header' | 'footer' | 'about' | 'services' | 'tools' | 'work' | 'shared' | 'meta') | null;
+  section?: string | null;
+  /**
+   * The wording shown on the site, in the language selected at the top right.
+   */
+  text?: string | null;
+  friendlyName?: string | null;
+  /**
+   * Technical name used by the code. Do not change.
+   */
+  key: string;
+  order?: number | null;
+  /**
+   * Optional hint for editors (where it shows, length limits).
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tenants".
+ */
+export interface Tenant {
+  id: number;
+  name: string;
+  /**
+   * Internal id, e.g. "door", "tw", "kh", "ai-kh".
+   */
+  slug: string;
+  /**
+   * Host this tenant is served on, without protocol. e.g. tw.boominno.com
+   */
+  domain: string;
+  /**
+   * Languages this site publishes in.
+   */
+  siteLocales?: ('zh' | 'en' | 'km' | 'zh-hans')[] | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work".
+ */
+export interface Work {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  client?: string | null;
+  /**
+   * Only the year is shown on the website (for example 2023).
+   */
+  date?: string | null;
+  /**
+   * Pick one or more. The station is taken from these, so they must all belong to the same station.
+   */
+  sub: (
+    | 'workshop'
+    | 'positioning'
+    | 'naming'
+    | 'research'
+    | 'market'
+    | 'identity'
+    | 'packaging'
+    | 'print'
+    | 'space'
+    | 'web'
+    | 'care'
+    | 'marketing'
+    | 'creative'
+    | 'events'
+    | 'production'
+  )[];
+  cover?: (number | null) | Media;
+  /**
+   * Optional. Visitors can click each picture to see it larger. Click “Add extra picture”, then choose or upload one.
+   */
+  gallery?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  summary?: string | null;
+  story?: {
+    arrived?: string | null;
+    real?: string | null;
+    made?: string | null;
+    outcome?: string | null;
+  };
+  /**
+   * Tick to hide it, untick (and save) to show it. You can also use the Shown / Hidden switch on the Projects list.
+   */
+  draft?: boolean | null;
+  /**
+   * Made from the project name automatically when you save. Change it only if you want a different web address (lowercase letters, numbers and dashes). Must be unique within the site.
+   */
+  slug: string;
+  liveUrl?: string | null;
+  featured?: boolean | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  accent?: string | null;
+  accentAlt?: string | null;
+  tint?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Short description of the picture (for accessibility and search engines).
+   */
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Change the logo and the main pictures of the website. For each slot: click “Choose from existing” to pick a picture from your Images library, or “Create New” to upload a new one (it is added to the same library). Then press Save. Leave a slot empty to keep the original picture.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-images".
+ */
+export interface SiteImage {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  label?: string | null;
+  /**
+   * Replaces the small logo in the top-left corner. Use a transparent PNG or an SVG, wider than tall. Empty = the original BOOM mark. The big animated mark on the Home page stays as it is.
+   */
+  headerLogo?: (number | null) | Media;
+  /**
+   * The photo in “The founder” section of the About page (it opens larger when clicked). Empty = the original lecture photo. Its caption and description are edited in the About page editor.
+   */
+  aboutPhoto?: (number | null) | Media;
+  /**
+   * The tiny icon shown in the browser tab. Use a square picture, at least 64 × 64. Empty = no custom icon.
+   */
+  favicon?: (number | null) | Media;
+  /**
+   * The picture shown when someone shares a link to the website (WhatsApp, LINE, Facebook, LinkedIn …). Best size 1200 × 630. Empty = no picture.
+   */
+  shareImage?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tools".
+ */
+export interface Tool {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * The name of the tool, shown on its card and at the top of its page.
+   */
+  title: string;
+  /**
+   * Optional. A few words, for example “A working instrument”.
+   */
+  kicker?: string | null;
+  /**
+   * One or two sentences.
+   */
+  summary: string;
+  kind?: ('tool' | 'note') | null;
+  station?: ('strategy' | 'design' | 'digital' | 'campaigns') | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Tick to hide it. Untick (and save) to show it. You can also use the Shown / Hidden switch on the Tools list.
+   */
+  draft?: boolean | null;
+  /**
+   * Shows a small “write-up coming” tag on the card.
+   */
+  pending?: boolean | null;
+  /**
+   * Made from the title automatically when you save. Change it only if you want a different web address (lowercase letters, numbers and dashes).
+   */
+  slug: string;
+  /**
+   * Smaller numbers come first (1, 2, 3…).
+   */
+  order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  roles: ('super-admin' | 'user')[];
+  tenants?:
+    | {
+        tenant: number | Tenant;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -145,29 +408,83 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
+ * via the `definition` "door".
  */
-export interface Media {
-  id: string;
-  alt: string;
+export interface Door {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  description?: string | null;
+  /**
+   * Each door lights up one eye of the logo: first = Taipei (blue), second = Phnom Penh (red).
+   */
+  doors?:
+    | {
+        mark: 'tw' | 'kh';
+        /**
+         * Greeting in the local language
+         */
+        greeting: string;
+        greetingEn?: string | null;
+        /**
+         * e.g. 台北 · Taipei
+         */
+        place: string;
+        firms?:
+          | {
+              name: string;
+              links?:
+                | {
+                    /**
+                     * Language label, e.g. EN, 繁中, ខ្មែរ
+                     */
+                    label: string;
+                    url: string;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  footer?: string | null;
+  footerEmphasis?: string | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+}
+/**
+ * Old single-JSON editor. Replaced by Site strings.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-text".
+ */
+export interface SiteText {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  label?: string | null;
+  /**
+   * All interface wording for this language. Edit the values; keep the keys.
+   */
+  strings?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -184,20 +501,48 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: string | User;
+        relationTo: 'site-strings';
+        value: number | SiteString;
+      } | null)
+    | ({
+        relationTo: 'work';
+        value: number | Work;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'site-images';
+        value: number | SiteImage;
+      } | null)
+    | ({
+        relationTo: 'tools';
+        value: number | Tool;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'tenants';
+        value: number | Tenant;
+      } | null)
+    | ({
+        relationTo: 'door';
+        value: number | Door;
+      } | null)
+    | ({
+        relationTo: 'site-text';
+        value: number | SiteText;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -207,10 +552,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -230,7 +575,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -238,9 +583,121 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-strings_select".
+ */
+export interface SiteStringsSelect<T extends boolean = true> {
+  tenant?: T;
+  page?: T;
+  section?: T;
+  text?: T;
+  friendlyName?: T;
+  key?: T;
+  order?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "work_select".
+ */
+export interface WorkSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  client?: T;
+  date?: T;
+  sub?: T;
+  cover?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
+  summary?: T;
+  story?:
+    | T
+    | {
+        arrived?: T;
+        real?: T;
+        made?: T;
+        outcome?: T;
+      };
+  draft?: T;
+  slug?: T;
+  liveUrl?: T;
+  featured?: T;
+  body?: T;
+  accent?: T;
+  accentAlt?: T;
+  tint?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  tenant?: T;
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-images_select".
+ */
+export interface SiteImagesSelect<T extends boolean = true> {
+  tenant?: T;
+  label?: T;
+  headerLogo?: T;
+  aboutPhoto?: T;
+  favicon?: T;
+  shareImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tools_select".
+ */
+export interface ToolsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  kicker?: T;
+  summary?: T;
+  kind?: T;
+  station?: T;
+  body?: T;
+  draft?: T;
+  pending?: T;
+  slug?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  roles?: T;
+  tenants?:
+    | T
+    | {
+        tenant?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -261,21 +718,61 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
+ * via the `definition` "tenants_select".
  */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
+export interface TenantsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  domain?: T;
+  siteLocales?: T;
   updatedAt?: T;
   createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "door_select".
+ */
+export interface DoorSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  description?: T;
+  doors?:
+    | T
+    | {
+        mark?: T;
+        greeting?: T;
+        greetingEn?: T;
+        place?: T;
+        firms?:
+          | T
+          | {
+              name?: T;
+              links?:
+                | T
+                | {
+                    label?: T;
+                    url?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        id?: T;
+      };
+  footer?: T;
+  footerEmphasis?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-text_select".
+ */
+export interface SiteTextSelect<T extends boolean = true> {
+  tenant?: T;
+  label?: T;
+  strings?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

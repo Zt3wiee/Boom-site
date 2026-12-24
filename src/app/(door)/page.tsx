@@ -1,59 +1,61 @@
-import { headers as getHeaders } from 'next/headers.js'
-import Image from 'next/image'
-import { getPayload } from 'payload'
-import React from 'react'
-import { fileURLToPath } from 'url'
+import type { Metadata } from 'next'
+import { headers } from 'next/headers.js'
+import { notFound, redirect } from 'next/navigation'
 
-import config from '@/payload.config'
-import './styles.css'
+import { Door } from '@/components/door/Door'
+import type { Door as DoorDoc } from '@/payload-types'
+import { getHost, getTenantForRequest } from '@/lib/tenant'
 
-export default async function HomePage() {
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
+export const dynamic = 'force-dynamic'
 
-  const fileURL = `vscode://file/${fileURLToPath(import.meta.url)}`
+async function load() {
+  const { payload, tenant } = await getTenantForRequest()
+  if (!tenant) return { tenant: null, door: null }
+  if (tenant.slug !== 'door') return { tenant, door: null }
+  const { docs } = await payload.find({ collection: 'door', where: { tenant: { equals: tenant.id } }, limit: 1, depth: 0 })
+  return { tenant, door: docs[0] ?? null }
+}
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { door } = await load()
+  return door ? { title: door.title, description: door.description ?? undefined } : {}
+}
+
+/** On a local machine the sites live at {sub}.localhost:PORT instead of {sub}.boominno.com. */
+function localizeLinks(door: DoorDoc, host: string, port: string): DoorDoc {
+  const re = /^https?:\/\/([a-z0-9-]+)\.boominno\.com/i
+  return {
+    ...door,
+    doors: door.doors?.map((d) => ({
+      ...d,
+      firms: d.firms?.map((f) => ({
+        ...f,
+        links: f.links?.map((l) => ({ ...l, url: l.url.replace(re, `http://$1.localhost${port}`) })),
+      })),
+    })),
+  }
+}
+
+export default async function Root() {
+  const { tenant, door } = await load()
+  if (!tenant) notFound()
+
+  if (tenant.slug === 'tw') {
+    const accept = (await headers()).get('accept-language') ?? ''
+    redirect(/^en/i.test(accept) ? '/en/' : '/zh/')
+  }
+  if (tenant.slug === 'door' && door) {
+    const host = await getHost()
+    const hostHeader = (await headers()).get('host') ?? ''
+    const port = hostHeader.includes(':') ? `:${hostHeader.split(':')[1]}` : ''
+    const local = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost')
+    return <Door door={local ? localizeLinks(door, host, port) : door} />
+  }
+  // kh and ai-kh frontends come later
   return (
-    <div className="home">
-      <div className="content">
-        <picture>
-          <source srcSet="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg" />
-          <Image
-            alt="Payload Logo"
-            height={65}
-            src="https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-favicon.svg"
-            width={65}
-          />
-        </picture>
-        {!user && <h1>Welcome to your new project.</h1>}
-        {user && <h1>Welcome back, {user.email}</h1>}
-        <div className="links">
-          <a
-            className="admin"
-            href={payloadConfig.routes.admin}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Go to admin panel
-          </a>
-          <a
-            className="docs"
-            href="https://payloadcms.com/docs"
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            Documentation
-          </a>
-        </div>
-      </div>
-      <div className="footer">
-        <p>Update this page by editing</p>
-        <a className="codeLink" href={fileURL}>
-          <code>app/(frontend)/page.tsx</code>
-        </a>
-      </div>
+    <div style={{ padding: 48, fontFamily: 'system-ui' }}>
+      <h1>{tenant.name}</h1>
+      <p>Site coming soon.</p>
     </div>
   )
 }
