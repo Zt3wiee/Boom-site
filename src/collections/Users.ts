@@ -9,7 +9,8 @@ export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     components: { ...listBackSlot }, defaultColumns: ['email', 'roles', 'tenants', 'updatedAt'], useAsTitle: 'email', group: 'Administration', hidden: adminOnlyNav },
-  auth: true,
+  // Stay logged in for 7 days (in seconds). Payload's own default is 2 hours.
+  auth: { tokenExpiration: 7 * 24 * 60 * 60 },
   hooks: {
     /** An account may only log in on the domain of a site it belongs to (super-admins: any domain).
         e.g. a Taiwan editor is refused on kh.boominno.com/admin. */
