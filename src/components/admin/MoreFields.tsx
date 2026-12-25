@@ -7,10 +7,10 @@ import { diffValues, type Id, type SectionDef, type SectionValues } from '@/lib/
 /** The parts of a project or tool that are not plain words: visibility, year, services, pictures, links, long text. */
 export function MoreFields(p: {
   def: SectionDef; values: SectionValues; live: SectionValues; setMore: (name: string, v: unknown) => void
-  pictures: Record<string, string>; locales: { code: string; label: string }[]; only?: 'visible'; onAddPicture: () => void
+  pictures: Record<string, string>; locales: { code: string; label: string }[]; only?: string[]; bare?: boolean; onAddPicture: () => void
 }) {
   const changed = new Set(diffValues(p.live, p.values).more)
-  const fields = (p.def.more ?? []).filter((m) => (p.only ? m.name === p.only : m.name !== 'visible'))
+  const fields = (p.def.more ?? []).filter((m) => (p.only ? p.only.includes(m.name) : m.name !== 'visible'))
   return fields.map((m) => {
     const v = p.values.more?.[m.name]
     const cls = changed.has(m.name) ? 'is-changed' : ''
@@ -18,7 +18,7 @@ export function MoreFields(p: {
     const move = (i: number, by: number) => { const g = [...gallery]; const [x] = g.splice(i, 1); g.splice(i + by, 0, x); p.setMore(m.name, g) }
     return (
       <div className="bse__f" key={m.name}>
-        {m.type !== 'switch' && <h3 id={`more-${m.name}-h`}>{m.label}</h3>}
+        {m.type !== 'switch' && !p.bare && <h3 id={`more-${m.name}-h`}>{m.label}</h3>}
         {m.type !== 'switch' && m.hint && <p>{m.hint}</p>}
         {m.type === 'switch' && (
           <>
@@ -56,7 +56,7 @@ export function MoreFields(p: {
         )}
         {m.type === 'gallery' && (
           <>
-            <ol className="bse__gal">
+            <ol className={`bse__gal ${cls}`}>
               {gallery.map((x, i) => (
                 <li key={`${x}-${i}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -69,7 +69,7 @@ export function MoreFields(p: {
                 </li>
               ))}
             </ol>
-            <button type="button" className="bse__b" onClick={p.onAddPicture}>Add a picture</button>
+            <button type="button" className="bse__b" onClick={p.onAddPicture}>+ Add pictures</button>
           </>
         )}
         {m.type === 'rich' && p.locales.map((l) => {

@@ -1,7 +1,6 @@
 'use client'
 import React, { useState } from 'react'
 
-import { FilterSelect } from './FilterSelect'
 import './dashboard.css'
 import './sectionEditor.css'
 
@@ -15,7 +14,8 @@ export function ItemCards(p: {
   const one = p.page === 'work' ? 'project' : 'tool'
   const [cards, setCards] = useState(p.cards)
   const [find, setFind] = useState('')
-  const [shown, setShown] = useState('')
+  const [open, setOpen] = useState(false)
+  const [said, setSaid] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [ask, setAsk] = useState<ItemCard | null>(null)
@@ -34,47 +34,20 @@ export function ItemCards(p: {
   }
   const flip = async (c: ItemCard) => {
     setAsk(null)
-    if (await call('visibility', { section: `item-${c.id}`, visible: c.hidden })) setCards((l) => l.map((x) => (x.id === c.id ? { ...x, hidden: !c.hidden } : x)))
+    if (!(await call('visibility', { section: `item-${c.id}`, visible: c.hidden }))) return
+    setCards((l) => l.map((x) => (x.id === c.id ? { ...x, hidden: !c.hidden } : x)))
+    setSaid(c.hidden ? `“${c.title}” is now on your website.` : `“${c.title}” is now hidden. You can find it under the hidden ${one}s below.`)
   }
   const add = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const r = await call('create', Object.fromEntries(new FormData(e.currentTarget)))
     if (r?.id != null) window.location.href = `${here}?section=item-${r.id}`
   }
-  const list = cards.filter((c) => (!find || `${c.title} ${c.info}`.toLowerCase().includes(find.toLowerCase())) && (!shown || (shown === 'draft' ? c.draft : (shown === 'shown') === !c.hidden)))
-  const live = cards.filter((c) => !c.hidden).length
+  const live = cards.filter((c) => !c.hidden), hidden = cards.filter((c) => c.hidden)
+  const drafts = hidden.filter((c) => c.draft).length
+  const list = hidden.filter((c) => `${c.title} ${c.info}`.toLowerCase().includes(find.trim().toLowerCase()))
 
-  return (
-    <div className="bse">
-      <div className="bse__top"><div><h1>{p.title}</h1><p>{p.intro}</p></div></div>
-      <nav className="bse__secs" aria-label="Parts of this page">
-        <a href={here} aria-current="true">Your {one}s</a>
-        {p.tabs.map((t) => <a key={t.id} href={`${here}?section=${t.id}`}>{t.name}{t.draft && <em>Draft</em>}</a>)}
-      </nav>
-      <p className="bse__info">{cards.length ? `${live} shown on the website, ${cards.length - live} hidden. Open one to change it. Hiding keeps everything safe, so you can show it again later.` : `You have no ${one}s yet.`} {p.note}</p>
-      {err && <div className="boomerr" role="alert">{err}</div>}
-      <div className="boomtoolbar">
-        {cards.length > 0 && <>
-          <label className="boomfilter">Find<input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name, service or year" /></label>
-          <FilterSelect label="Show" allLabel={`All ${one}s`} value={shown} options={[{ label: 'Shown on the website', value: 'shown' }, { label: 'Hidden', value: 'hidden' }, { label: 'With a draft', value: 'draft' }]} onChange={setShown} />
-          <span style={{ flex: 1 }} />
-        </>}
-        {!adding && <button type="button" className="bse__b is-main" onClick={() => setAdding(true)}>Add a {one}</button>}
-      </div>
-      {adding && (
-        <form className="bse__add" onSubmit={add}>
-          <h2>New {one}</h2>
-          <p>It starts hidden. You add the rest on the next screen, and publish when it is ready.</p>
-          <label>{one === 'project' ? 'Project' : 'Tool'} name (English)<input name="title" required maxLength={300} autoFocus /></label>
-          {p.page === 'work'
-            ? <label>Service<select name="service" required defaultValue=""><option value="" disabled>Pick one</option>{p.services.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
-            : <label>Short summary (English)<input name="summary" required maxLength={600} /></label>}
-          <div><button type="button" className="bse__b" onClick={() => setAdding(false)}>Cancel</button> <button className="bse__b is-main" disabled={busy}>{busy ? 'Adding…' : 'Add and continue'}</button></div>
-        </form>
-      )}
-      {cards.length > 0 && !list.length && <p>Nothing matches. Try another word.</p>}
-      <div className="boomwgrid">
-        {list.map((c) => (
+  const card = (c: ItemCard) => (
           <div className="boomwcard" key={String(c.id)}>
             {p.page === 'work' && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -99,8 +72,44 @@ export function ItemCards(p: {
               )}
             </div>
           </div>
-        ))}
+  )
+
+  return (
+    <div className="bse">
+      <div className="bse__top"><div><h1>{p.title}</h1><p>{p.intro}</p></div></div>
+      <nav className="bse__secs" aria-label="Parts of this page">
+        <a href={here} aria-current="true">Your {one}s</a>
+        {p.tabs.map((t) => <a key={t.id} href={`${here}?section=${t.id}`}>{t.name}{t.draft && <em>Draft</em>}</a>)}
+      </nav>
+      {p.note && <p className="bse__info">{p.note}</p>}
+      {err && <div className="boomerr" role="alert">{err}</div>}
+      <div className="bse__listh">
+        <h2>On your website ({live.length})</h2>
+        {!adding && <button type="button" className="bse__b is-main" onClick={() => setAdding(true)}>+ Add a {one}</button>}
       </div>
+      <p role="status" className="bse__said">{said}</p>
+      {adding && (
+        <form className="bse__add" onSubmit={add}>
+          <h2>New {one}</h2>
+          <p>It starts hidden. You add the rest on the next screen, and publish when it is ready.</p>
+          <label>{one === 'project' ? 'Project' : 'Tool'} name (English)<input name="title" required maxLength={300} autoFocus /></label>
+          {p.page === 'work'
+            ? <label>Service<select name="service" required defaultValue=""><option value="" disabled>Pick one</option>{p.services.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
+            : <label>Short summary (English)<input name="summary" required maxLength={600} /></label>}
+          <div><button type="button" className="bse__b" onClick={() => setAdding(false)}>Cancel</button> <button className="bse__b is-main" disabled={busy}>{busy ? 'Adding…' : 'Add and continue'}</button></div>
+        </form>
+      )}
+      {live.length ? <div className="boomwgrid">{live.map(card)}</div> : <p>{cards.length ? `None of your ${one}s are on the website yet. Open the hidden ones below and switch one on.` : `You have no ${one}s yet.`}</p>}
+      {hidden.length > 0 && (
+        <section className="bse__hidden">
+          <button type="button" className="bse__b" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Show'} {hidden.length} hidden {one}{hidden.length === 1 ? '' : 's'}{drafts > 0 && <em className="bse__d">{drafts} with a draft</em>}</button>
+          {open && <>
+            <p className="bse__info">Visitors can’t see these. Hidden {one}s are kept safe, and you can show them whenever you like.</p>
+            <div className="boomtoolbar"><label className="boomfilter">Find a hidden {one}<input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={p.page === 'work' ? 'Name, service or year' : 'Name'} /></label></div>
+            {list.length ? <div className="boomwgrid">{list.map(card)}</div> : <p>Nothing matches. Try another word.</p>}
+          </>}
+        </section>
+      )}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { SectionState } from '@/lib/pageEditor'
-import { changedNames, countDiff, diffValues, problems, sameValues, type SectionDef, type SectionValues } from '@/lib/pageSections'
+import { changedNames, countDiff, diffValues, problems, sameValues, type ImageField, type SectionDef, type SectionValues, type TextField } from '@/lib/pageSections'
 
 import { MoreFields } from './MoreFields'
 import { PicturePicker } from './PicturePicker'
@@ -23,6 +23,8 @@ export function SectionEditor(p: {
   locales: Loc[]; sections: SectionDef[]; initial: Record<string, SectionState>; first: string; pictures: Record<string, string>
   /** First tab: the list of projects or tools. */
   list?: { label: string; href: string }
+  /** Puts the sections under one tab next to the list. */
+  group?: string
   /** Super admins only: the full record with technical settings. */
   devHref?: string
 }) {
@@ -40,6 +42,7 @@ export function SectionEditor(p: {
   const [conflict, setConflict] = useState(false)
   const [picking, setPicking] = useState<Picking>(null)
   const [pictures, setPictures] = useState(p.pictures)
+  const [view, setView] = useState(0)
 
   const dirty = !sameValues(values, saved)
   const toPublish = diffValues(values, st.live)
@@ -68,7 +71,7 @@ export function SectionEditor(p: {
   const open = (next: string) => {
     if (next === id) return
     if (dirty && !window.confirm('You have changes that are not saved. Leave this section without saving them?')) return
-    setId(next); setValues(states[next].draft?.data ?? states[next].live); setMsg(null); setAsk(null); setConflict(false); setActive('')
+    setId(next); setValues(states[next].draft?.data ?? states[next].live); setMsg(null); setAsk(null); setConflict(false); setActive(''); setView(0)
     window.history.replaceState(window.history.state, '', `?section=${next}`)
     window.scrollTo({ top: 0 })
   }
@@ -153,65 +156,27 @@ export function SectionEditor(p: {
 
   const status = busy || (dirty ? 'Changes not saved yet' : st.draft ? `Draft saved ${when(st.draft.at)}. Not on the website yet.` : 'This is what visitors see now.')
 
-  return (
-    <div className="bse">
-      <div className="bse__top">
-        <div><h1>{p.title}</h1><p>{p.intro}</p></div>
-        {p.devHref && <a className="bse__b" href={p.devHref}>Technical settings</a>}
-        {(!single || !!st.live.more?.visible) && <a className="bse__b" href={`${p.siteUrl}/${lang}${(single && def.views[0]?.path) || p.path}`} target="_blank" rel="noreferrer">Open the website page ↗</a>}
-      </div>
-      {single && p.list ? <p className="bse__back"><a href={p.list.href}>← {p.list.label}</a></p> : (
-        <nav className="bse__secs" aria-label="Sections of this page">
-          {p.list && <a href={p.list.href}>{p.list.label}</a>}
-          {p.sections.map((s) => (
-            <button key={s.id} type="button" aria-current={s.id === id ? 'true' : undefined} disabled={!!busy} onClick={() => open(s.id)}>
-              {s.name}{states[s.id].draft && <em>Draft</em>}
-            </button>
-          ))}
-        </nav>
-      )}
-      <dl className="bse__help">
-        {([['What is this?', def.what], ['Where is it?', def.where], ['What is it for?', def.use], ['What should I write?', def.tip]] as const).map(([q, a]) => (
-          <div key={q}><dt>{q}</dt><dd>{a}</dd></div>
-        ))}
-      </dl>
-      {(def.note || def.link) && <p className="bse__info">{def.note} {def.link && <>{def.link.text} <a href={def.link.href}>{def.link.label}</a></>}</p>}
-
-      {conflict && (
-        <div className="bse__note" role="alert">
-          <b>The website changed after you started this draft. Nothing was published.</b>
-          <p>Your words are safe. {changes ? `Your version is different from the website in: ${names.join(', ')}.` : 'Both versions are now the same.'}</p>
-          <button type="button" className="bse__b" onClick={onKeepMine} disabled={!!busy || !changes}>Publish my version</button>
-          <button type="button" className="bse__b" onClick={onDiscard} disabled={!!busy}>Remove my draft and use the website version</button>
-        </div>
-      )}
-
-      <div className="bse__work">
-        <Preview key={id} {...{ def, values, lang, setLang, active, setActive }} page={p.page} locales={p.locales} pictures={pictures}
-          sameSite={p.sameSite} siteUrl={p.siteUrl} saved={saved} later={!!def.more && (diffValues(values, saved).more.length > 0 || diffValues(values, saved).images.length > 0)} />
-        <fieldset disabled={!!busy} className="bse__fields">
-          {def.more?.some((m) => m.name === 'visible') && <MoreFields {...{ def, values, setMore, pictures }} live={st.live} locales={p.locales} only="visible" onAddPicture={() => setPicking({ gallery: true })} />}
-          {def.images?.map((im) => {
+  const image = (im: ImageField, bare = false) => {
             const url = urlOf(values.images?.[im.field]) ?? im.original
             return (
               <div className="bse__f" key={im.field}>
-                <h3>{im.label}</h3><p>{im.hint}</p>
+                {!bare && <><h3>{im.label}</h3><p>{im.hint}</p></>}
                 <div className={`bse__photo ${im.field === 'headerLogo' ? 'is-logo' : ''}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {url ? <img src={url} alt="" /> : <span className="bse__nopic">{im.field === 'headerLogo' ? 'The original BOOM logo is used now' : 'No picture yet'}</span>}
-                  <button type="button" id={`bse-pic-${im.field}`} className="bse__b" onFocus={() => setActive('picture')} onClick={() => setPicking({ field: im.field })}>{url ? 'Change picture' : 'Choose a picture'}</button>
+                  <button type="button" id={`bse-pic-${im.field}`} className="bse__b" onFocus={() => setActive('picture')} onClick={() => { if (im.field === 'cover') setView(1); setPicking({ field: im.field }) }}>{url ? 'Change picture' : 'Choose a picture'}</button>
                   {values.images?.[im.field] != null && <button type="button" className="bse__b" onClick={() => setImage(im.field, null)}>{im.original || im.field === 'headerLogo' ? 'Use the original' : 'Remove picture'}</button>}
                 </div>
               </div>
             )
-          })}
-          {def.fields.map((f, i) => {
-            const start = f.group && f.group !== def.fields[i - 1]?.group
+  }
+  const field = (f: TextField, i: number) => {
+            const start = !def.steps && f.group && f.group !== def.fields[i - 1]?.group
             const changed = (l: string) => (values.texts[f.key]?.[l] ?? '') !== (st.live.texts[f.key]?.[l] ?? '')
             return (
               <React.Fragment key={f.key}>
                 {start && <h2 className="bse__g">{f.group}</h2>}
-                <div className={`bse__f ${f.group ? 'is-sub' : ''}`}>
+                <div className={`bse__f ${f.group || def.steps ? 'is-sub' : ''}`}>
                   <h3>{f.label}</h3>{f.hint && <p>{f.hint}</p>}
                   {f.kind === 'switch' ? (
                     <label className="boomswitch bse__sw">
@@ -237,8 +202,74 @@ export function SectionEditor(p: {
                 </div>
               </React.Fragment>
             )
-          })}
-          {def.more && <MoreFields {...{ def, values, setMore, pictures }} live={st.live} locales={p.locales} onAddPicture={() => setPicking({ gallery: true })} />}
+  }
+  const more = (only?: string[], bare = false) => (
+    <MoreFields {...{ def, values, setMore, pictures, only, bare }} live={st.live} locales={p.locales} onAddPicture={() => { setView(0); setPicking({ gallery: true }) }} />
+  )
+
+  return (
+    <div className="bse">
+      <div className="bse__top">
+        <div><h1>{p.title}</h1><p>{p.intro}</p></div>
+        {p.devHref && <a className="bse__b" href={p.devHref}>Technical settings</a>}
+        {(!single || !!st.live.more?.visible) && <a className="bse__b" href={`${p.siteUrl}/${lang}${(single && def.views[0]?.path) || p.path}`} target="_blank" rel="noreferrer">Open the website page ↗</a>}
+      </div>
+      {single && p.list ? <p className="bse__back"><a href={p.list.href}>← {p.list.label}</a></p> : (
+        <>
+        {p.list && p.group && (
+          <nav className="bse__secs" aria-label="Parts of this page"><a href={p.list.href}>{p.list.label}</a><a href={`?section=${id}`} aria-current="true">{p.group}</a></nav>
+        )}
+        <nav className={`bse__secs ${p.group ? 'is-small' : ''}`} aria-label="Sections of this page">
+          {p.list && !p.group && <a href={p.list.href}>{p.list.label}</a>}
+          {p.sections.map((s) => (
+            <button key={s.id} type="button" aria-current={s.id === id ? 'true' : undefined} disabled={!!busy} onClick={() => open(s.id)}>
+              {s.name}{states[s.id].draft && <em>Draft</em>}
+            </button>
+          ))}
+        </nav>
+        </>
+      )}
+      <dl className="bse__help">
+        {([['What is this?', def.what], ['Where is it?', def.where], ['What is it for?', def.use], ['What should I write?', def.tip]] as const).map(([q, a]) => (
+          <div key={q}><dt>{q}</dt><dd>{a}</dd></div>
+        ))}
+      </dl>
+      {(def.note || def.link) && <p className="bse__info">{def.note} {def.link && <>{def.link.text} <a href={def.link.href}>{def.link.label}</a></>}</p>}
+
+      {conflict && (
+        <div className="bse__note" role="alert">
+          <b>The website changed after you started this draft. Nothing was published.</b>
+          <p>Your words are safe. {changes ? `Your version is different from the website in: ${names.join(', ')}.` : 'Both versions are now the same.'}</p>
+          <button type="button" className="bse__b" onClick={onKeepMine} disabled={!!busy || !changes}>Publish my version</button>
+          <button type="button" className="bse__b" onClick={onDiscard} disabled={!!busy}>Remove my draft and use the website version</button>
+        </div>
+      )}
+
+      <div className="bse__work">
+        <Preview key={id} {...{ view, setView, def, values, lang, setLang, active, setActive }} page={p.page} locales={p.locales} pictures={pictures}
+          sameSite={p.sameSite} siteUrl={p.siteUrl} saved={saved} later={!!def.more && (diffValues(values, saved).more.length > 0 || diffValues(values, saved).images.length > 0)} />
+        <fieldset disabled={!!busy} className="bse__fields">
+          {def.more?.some((m) => m.name === 'visible') && more(['visible'])}
+          {def.steps ? def.steps.map((step, n) => {
+            const bare = step.has.length === 1
+            return (
+              <section className="bse__step" key={step.title} aria-labelledby={`step-${n}`}>
+                <div className="bse__steph">
+                  <div><h2 id={`step-${n}`}><i aria-hidden="true">{n + 1}</i>{step.title}</h2>{step.hint && <p>{step.hint}</p>}</div>
+                  {step.art && <Where art={step.art} />}
+                </div>
+                {step.has.map((k) => {
+                  const im = def.images?.find((x) => x.field === k)
+                  const f = def.fields.findIndex((x) => x.key === k)
+                  return <React.Fragment key={k}>{im ? image(im, bare) : f >= 0 ? field(def.fields[f], f) : more([k], bare)}</React.Fragment>
+                })}
+              </section>
+            )
+          }) : <>
+            {def.images?.map((im) => image(im))}
+            {def.fields.map(field)}
+            {def.more && more()}
+          </>}
           {st.history.length > 0 && (
             <details className="bse__hist"><summary>Earlier changes to this section</summary>
               <ul>{st.history.map((h) => <li key={h.id}>{h.action === 'publish' ? 'Published' : 'Undone'} {when(h.at)}{h.by && ` by ${h.by}`}</li>)}</ul>
@@ -272,10 +303,14 @@ export function SectionEditor(p: {
 
       {picking && (
         <PicturePicker tenantId={p.tenantId} onClose={() => setPicking(null)}
+          many={'gallery' in picking ? { taken: ((values.more?.gallery as (number | string)[]) ?? []).map(String), name: values.texts.title?.en?.trim() || def.name, onPick: (list) => {
+            setPictures((s) => ({ ...s, ...Object.fromEntries(list.map((m) => [String(m.id), m.url])) }))
+            setValues((s) => ({ ...s, more: { ...s.more, gallery: [...((s.more?.gallery as (number | string)[]) ?? []), ...list.map((m) => m.id)] } }))
+            setMsg(null)
+          } } : undefined}
           onPick={(m) => {
             setPictures((s) => ({ ...s, [String(m.id)]: m.url }))
             if ('field' in picking) setImage(picking.field, m.id)
-            else setMore('gallery', [...((values.more?.gallery as (number | string)[]) ?? []), m.id])
             setPicking(null)
           }} />
       )}
@@ -283,13 +318,34 @@ export function SectionEditor(p: {
   )
 }
 
+const unseen = (def: SectionDef, key: string) => {
+  const f = def.fields.find((x) => x.key === key)
+  return f?.unseen ?? `These words are saved, but they are not in this preview. ${f?.hint?.startsWith('Not visible') ? f.hint : 'The website only shows them in certain situations.'}`
+}
+
+/** A small drawing of where a picture appears on the website. */
+function Where({ art }: { art: 'card' | 'inside' }) {
+  return (
+    <svg className="bse__where" viewBox="0 0 120 76" role="img" aria-label={art === 'card' ? 'Drawing: the picture on a project card on the Work page' : 'Drawing: a row of pictures on the project’s own page'}>
+      <rect x="1" y="1" width="118" height="74" rx="5" className="is-page" />
+      {art === 'card' ? <>
+        <rect x="10" y="9" width="34" height="5" rx="2" /><rect x="10" y="22" width="30" height="24" rx="2" className="is-on" /><rect x="45" y="22" width="30" height="24" rx="2" /><rect x="80" y="22" width="30" height="24" rx="2" />
+        <rect x="10" y="50" width="22" height="4" rx="2" /><rect x="45" y="50" width="22" height="4" rx="2" /><rect x="80" y="50" width="22" height="4" rx="2" />
+      </> : <>
+        <rect x="10" y="9" width="52" height="6" rx="2" /><rect x="10" y="19" width="34" height="4" rx="2" />
+        <rect x="2" y="32" width="18" height="28" className="is-on" /><rect x="25" y="32" width="70" height="28" rx="2" className="is-on" /><rect x="100" y="32" width="18" height="28" className="is-on" />
+        <path d="M47 68h-9m3-3-3 3 3 3M73 68h9m-3-3 3 3-3 3" />
+      </>}
+    </svg>
+  )
+}
+
 /** The real website section in a frame, scaled to fit, showing the words as they are typed. */
 function Preview(p: {
   page: string; def: SectionDef; values: SectionValues; saved: SectionValues; lang: string; setLang: (l: string) => void; active: string; setActive: (k: string) => void
-  locales: Loc[]; pictures: Record<string, string>; sameSite: boolean; siteUrl: string; later: boolean
+  locales: Loc[]; pictures: Record<string, string>; sameSite: boolean; siteUrl: string; later: boolean; view: number; setView: (i: number) => void
 }) {
-  const { def, values, lang, active, setActive, pictures } = p
-  const [view, setView] = useState(0)
+  const { def, values, lang, active, setActive, pictures, view, setView } = p
   const frame = useRef<HTMLIFrameElement>(null)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [height, setHeight] = useState(320)
@@ -357,7 +413,7 @@ function Preview(p: {
         <>
           {p.later && <p className="bse__tip">Pictures and settings appear here after you save the draft.</p>}
           {!found.any && <p className="bse__tip">This part is not on the website page at the moment.</p>}
-          {found.any && active && active !== 'picture' && found.key === active && !found.visible && <p className="bse__tip">These words are not visible in this preview.</p>}
+          {found.any && active && active !== 'picture' && found.key === active && !found.visible && <p className="bse__tip">{unseen(def, active)}</p>}
           <div ref={setBox} className="bse__scroll" tabIndex={-1}>
             <div className="bse__frame" style={{ height: height * scale }}>
               <iframe ref={frame} key={`${lang}-${view}-${drawn}`} title={`Preview of “${def.name}”`} src={`/${lang}${v.path}?preview=1&edit=${p.page}:${def.id}&view=${view}`} tabIndex={-1} style={{ width: full, height, transform: `scale(${scale})` }} />

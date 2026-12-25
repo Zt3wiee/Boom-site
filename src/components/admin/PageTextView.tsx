@@ -16,6 +16,7 @@ import { resolveTenant, siteUrlFor } from './tenantContext'
 import './dashboard.css'
 
 const LOCALE_LABEL: Record<string, string> = { en: 'English', zh: '繁體中文', 'zh-hans': '简体中文', km: 'ខ្មែរ' }
+const SMALL_WORDS = 'Small words (rarely changed)'
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /** /admin/page-text/:page — edits one page section by section, or one project or tool (?section=item-5). */
@@ -72,7 +73,7 @@ export default async function PageTextView(props: AdminViewServerProps) {
       <Frame>
         <ItemCards page={page} title={meta.title} intro={meta.intro} tenantId={tenant.id} cards={cards}
           services={(Object.keys(STATION_OF) as SubKey[]).map((k) => ({ value: k, label: `${name(k)} (${cap(STATION_OF[k])})` }))}
-          tabs={data.defs.map((d) => ({ id: d.id, name: d.name, draft: !!data.states[d.id].draft }))}
+          tabs={page === 'work' && data.defs.length ? [{ id: data.defs[0].id, name: SMALL_WORDS, draft: data.defs.some((d) => data.states[d.id].draft) }] : data.defs.map((d) => ({ id: d.id, name: d.name, draft: !!data.states[d.id].draft }))}
           note={page === 'tools' && ![...data.site.en].some(([k, v]) => /^nav\.\d+\.href$/.test(k) && v.startsWith('/tools')) ? 'This page is not in the website menu yet; your developer can add it.' : undefined} />
       </Frame>
     )
@@ -97,6 +98,7 @@ export default async function PageTextView(props: AdminViewServerProps) {
         first={data.defs.some((d) => d.id === wanted) ? wanted : data.defs[0].id}
         pictures={pictures}
         list={list}
+        group={page === 'work' && !item ? SMALL_WORDS : undefined}
         devHref={item && isSuperAdmin(user as never) ? `/admin/collections/${ITEM_PAGES[page as 'work' | 'tools']}/${item}` : undefined}
       />
     </Frame>

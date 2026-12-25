@@ -116,3 +116,27 @@
 .bdash__drafts li { display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--theme-elevation-150); }
 .bdash__drafts span { flex: 1 1 260px; } .bdash__drafts small { display: block; color: var(--theme-elevation-650, var(--theme-elevation-600)); font-size: 13px; }
 .bdash__links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Work: shown and hidden projects, numbered steps, many pictures at once */
+.bse__secs.is-small { margin-top: -8px; }
+.bse__secs.is-small button { padding: 6px 11px; font-size: 13px; }
+.bse__listh { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 22px 0 12px; }
+.bse__listh h2 { font-size: 18px; margin: 0; }
+.bse__said { margin: 0 0 12px; font-weight: 600; } .bse__said:empty { margin: 0; }
+.bse__hidden { border-top: 1px solid var(--theme-elevation-150); padding: 20px 0 40px; }
+.bse__step { border-top: 1px solid var(--theme-elevation-200); padding: 24px 0 4px; }
+.bse__steph { display: flex; justify-content: space-between; gap: 18px; margin-bottom: 14px; }
+.bse__steph h2 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 10px; }
+.bse__steph h2 i { flex: none; font-style: normal; font-size: 14px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--theme-text); color: var(--theme-bg); }
+.bse__steph p { margin: 6px 0 0; color: var(--theme-elevation-650, var(--theme-elevation-600)); }
+.bse__step .bse__f { border-bottom: 0; margin-bottom: 0; }
+.bse__where { flex: none; width: 120px; height: 76px; fill: var(--theme-elevation-200); }
+.bse__where .is-page { fill: none; stroke: var(--theme-elevation-400); }
+.bse__where .is-on { fill: var(--bse-blue); }
+.bse__where path { fill: none; stroke: var(--theme-elevation-600); stroke-width: 1.5; }
+.bse__gal.is-changed { outline: 2px solid var(--bse-blue); outline-offset: 5px; border-radius: 4px; }
+.boompicgrid__item.is-on { outline: 3px solid #004bea; } .boompicgrid__item:disabled { opacity: .5; cursor: default; }
+.boommodal__go { align-self: flex-start; position: sticky; bottom: 0; }
+.boommodal__go:disabled { opacity: .6; cursor: default; }
+.boomqueue { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .boomqueue img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; } .boomqueue .boomfield { flex: 1 1 220px; }
+.bse__f + .bse__step { border-top: 0; padding-top: 4px; }

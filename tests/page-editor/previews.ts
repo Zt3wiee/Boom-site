@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test'
 import { getPayload } from 'payload'
 
 import { defsOf, loadSite } from '../../src/lib/pageEditor'
-import { DEFAULT_TEXTS, PAGE_IDS, isTechnicalKey } from '../../src/lib/pageSections'
+import { DEFAULT_TEXTS, PAGE_IDS, isTechnicalKey, itemSection } from '../../src/lib/pageSections'
 import config from '../../src/payload.config'
 
 if (!/\/boom-site-test(\?|$)/.test(process.env.DATABASE_URL ?? '')) throw new Error('Not the test database')
@@ -20,6 +20,9 @@ const keys = [...new Set([...site.rows.keys(), ...Object.keys(DEFAULT_TEXTS)])]
 check('every text is in an editor, or is a technical setting', !keys.some((k) => !seen.has(k) && !isTechnicalKey(k)), keys.filter((k) => !seen.has(k) && !isTechnicalKey(k)))
 check('no text can be edited in two places', ![...seen].some(([, w]) => w.length > 1), [...seen].filter(([, w]) => w.length > 1))
 check('no technical setting is shown to owners', ![...seen.keys()].some(isTechnicalKey), [...seen.keys()].filter(isTechnicalKey))
+const proj = itemSection('work', { id: 1, title: 'x', slug: 'x' }, [], [])
+const inSteps = proj.steps!.flatMap((x) => x.has), inEditor = [...proj.fields.map((f) => f.key), ...proj.images!.map((i) => i.field), ...proj.more!.map((m) => m.name).filter((n) => n !== 'visible')]
+check('every box of a project is in exactly one step', [...inSteps].sort().join() === [...inEditor].sort().join(), { inSteps, inEditor })
 console.log(`${list.length} sections, ${seen.size} texts, ${keys.filter(isTechnicalKey).length} technical`)
 
 const O = 'http://tw.localhost:3001'

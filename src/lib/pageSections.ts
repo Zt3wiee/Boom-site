@@ -17,10 +17,14 @@ export type TextField = {
   bold?: boolean
   /** Placeholders the website fills in; they must stay in the text. */
   tokens?: string[]
+  /** Why the words may be missing from the preview. */
+  unseen?: string
   required?: boolean
 }
 export type ImageField = { field: string; label: string; hint: string; original: string | null; selector?: string; library?: 'item' }
 export type MoreField = { name: string; label: string; hint?: string; type: 'text' | 'year' | 'url' | 'switch' | 'services' | 'select' | 'gallery' | 'rich'; options?: { value: string; label: string }[] }
+/** One numbered step of a project's editor. `has` = the pictures, texts and settings in it, in order. */
+export type Step = { title: string; hint?: string; art?: 'card' | 'inside'; has: string[] }
 /** Where the section can be seen. `show` = the parts of the page to keep in the picture. */
 export type View = { label: string; path: string; show: string[]; width?: number }
 export type SectionDef = {
@@ -33,6 +37,7 @@ export type SectionDef = {
   fields: TextField[]
   images?: ImageField[]
   more?: MoreField[]
+  steps?: Step[]
   views: View[]
   /** 'browser' = drawn by the editor: browser tab, search result and shared link. */
   mock?: 'browser'
@@ -221,7 +226,7 @@ export function pageSections(page: string, en: Map<string, string>, ctx: { proje
         sec('top', 'Words at the top', ['The introduction above your projects.', 'The top of the Work page.', 'Sets the tone before people look around.', 'One sentence, then a short explanation.'], pick(['eyebrow', 'title', 'lede'].map((k) => `pages.work.${k}`)), at('/work', '#work .eyebrow', '#work h2', '#work .lede')),
         sec('filter', 'Filter buttons', ['The words around the filter buttons.', 'Work page, above the project cards.', 'Helps visitors find the right projects.', 'One or two words per button.'], pick(['pages.catsAll', 'pages.work.clientNote', 'pages.work.clientClear', 'pages.empty', 'pages.work.filterLabel']), at('/work', '#workClient', '.wfilter', '#workEmpty'),
           { link: { text: 'The other filter buttons are your four station names.', label: 'Change them on Home', href: '/admin/page-text/home?section=belt' } }),
-        sec('names', 'Service names', ['The names of your services on project cards.', 'On every project card and project page.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/), at('/work', '#workGrid'),
+        sec('names', 'Service names', ['The names of your services on project cards.', 'On every project card and project page.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/).map((f) => ({ ...f, unseen: 'No project on your website uses this service yet, so visitors don’t see this word.' })), at('/work', '#workGrid'),
           { note: 'The preview only shows names used by projects that visitors can see.' }),
         sec('labels', 'Words on project pages', ['Small headings and buttons.', 'On the page of every project.', 'Guides visitors through each project.', 'Short words. They are the same for all projects.'],
           pick(['back', 'fClient', 'fYear', 'fWork', 'fStation', 'of', 'station', 'scroll', 'arrived', 'real', 'made', 'outcome', 'visit', 'more', 'moreN', 'next', 'gallery', 'prev', 'next2', 'close'].map((k) => `pages.cs.${k}`)), ctx.project ? at(`/work/${ctx.project}`, '#case') : []),
@@ -322,13 +327,20 @@ export function itemSection(page: ItemPage, item: { id: Id; title: string; slug:
     return {
       ...base, what: 'One of your projects.', where: 'A card on the Work page, and its own page.', use: 'Shows new clients what you can do.', tip: 'A clear name, one sentence, and good pictures.',
       views: [{ label: 'Its own page', path: `/work/${item.slug}`, show: ['#case'] }, { label: 'Its card', path: '/work', show: [sel(item.slug, '#workGrid')] }],
-      images: [{ field: 'cover', label: 'Card picture', hint: 'Shown on the project’s card. Keep the main subject in the middle. Without a picture, the card shows a coloured background.', original: null, library: 'item' }],
+      steps: [
+        { title: 'Cover picture', hint: 'Visitors see this on the Work page. Keep the main subject in the middle. Without a picture, they see a coloured box.', art: 'card', has: ['cover'] },
+        { title: 'More pictures inside the project', hint: 'Visitors see these after they click the project. They can move left and right, and click a picture to see it larger.', art: 'inside', has: ['gallery'] },
+        { title: 'Name and short summary', has: ['title', 'summary'] },
+        { title: 'Story, client, year and services', has: ['story.arrived', 'story.real', 'story.made', 'story.outcome', 'client', 'date', 'sub'] },
+        { title: 'Optional extras', has: ['liveUrl', 'body'] },
+      ],
+      images: [{ field: 'cover', label: 'Cover picture', hint: '', original: null, library: 'item' }],
       more: [
         { name: 'visible', type: 'switch', label: 'Show this project on the website', hint: 'New projects start hidden.' },
         { name: 'client', type: 'text', label: 'Client', hint: 'The same in both languages.' },
         { name: 'date', type: 'year', label: 'Year', hint: 'For example 2023. Newer projects come first.' },
         { name: 'sub', type: 'services', label: 'Services', hint: 'Pick one or more from the same station.', options: services },
-        { name: 'gallery', type: 'gallery', label: 'Pictures on the project’s own page', hint: 'Visitors can click each picture to see it larger.' },
+        { name: 'gallery', type: 'gallery', label: 'More pictures inside the project' },
         { name: 'liveUrl', type: 'url', label: 'Link to the project’s live website', hint: 'Optional. Starts with https://' },
         { name: 'body', type: 'rich', label: 'Extra write-up', hint: 'Optional. Shown after the story.' },
       ],
