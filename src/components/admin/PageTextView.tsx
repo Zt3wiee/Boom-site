@@ -78,6 +78,14 @@ export default async function PageTextView(props: AdminViewServerProps) {
       </Frame>
     )
   }
+  if (page === 'work' && !item) {
+    const docs = (await payload.find({ collection: 'work', where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, select: { sub: true, draft: true }, overrideAccess: false, user })).docs as unknown as { sub?: string[] | null; draft?: boolean | null }[]
+    for (const d of data.defs) if (d.id === 'names') for (const f of d.fields) {
+      const using = docs.filter((x) => x.sub?.includes(f.key.split('.')[1]))
+      const hidden = using.filter((x) => x.draft).length
+      f.used = { shown: using.length - hidden, hidden }
+    }
+  }
   if (!data.defs.length) return <Say title={meta.title} text="This website does not have this page yet." />
 
   const base = siteUrlFor(tenant, req.headers.get('host') ?? '', hostFromHeaders(req.headers))

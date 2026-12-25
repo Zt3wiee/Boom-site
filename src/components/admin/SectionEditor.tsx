@@ -43,6 +43,7 @@ export function SectionEditor(p: {
   const [picking, setPicking] = useState<Picking>(null)
   const [pictures, setPictures] = useState(p.pictures)
   const [view, setView] = useState(0)
+  const [allWords, setAllWords] = useState(false)
 
   const dirty = !sameValues(values, saved)
   const toPublish = diffValues(values, st.live)
@@ -177,7 +178,7 @@ export function SectionEditor(p: {
               <React.Fragment key={f.key}>
                 {start && <h2 className="bse__g">{f.group}</h2>}
                 <div className={`bse__f ${f.group || def.steps ? 'is-sub' : ''}`}>
-                  <h3>{f.label}</h3>{f.hint && <p>{f.hint}</p>}
+                  <h3>{f.label}</h3>{f.hint && <p>{f.hint}</p>}{f.used && <p>{usedBy(f.used)}</p>}
                   {f.kind === 'switch' ? (
                     <label className="boomswitch bse__sw">
                       <input type="checkbox" checked={values.texts[f.key]?.en === 'on'} onChange={(e) => setText(f.key, null, e.target.checked ? 'on' : 'off')} />
@@ -202,6 +203,19 @@ export function SectionEditor(p: {
                 </div>
               </React.Fragment>
             )
+  }
+  /** Words visitors see first; the others behind one button (open by itself when one of them was changed). */
+  const words = () => {
+    const now = def.fields.filter((f) => f.used?.shown), rest = def.fields.filter((f) => !f.used?.shown)
+    const open = allWords || rest.some((f) => p.locales.some((l) => (values.texts[f.key]?.[l.code] ?? '') !== (st.live.texts[f.key]?.[l.code] ?? '')))
+    return (
+      <>
+        <h2 className="bse__g">Visitors see now ({now.length})</h2>
+        {now.length ? now.map((f) => field(f, def.fields.indexOf(f))) : <p>None yet. Names appear once a project that uses them is on your website.</p>}
+        {rest.length > 0 && <p><button type="button" className="bse__b" aria-expanded={open} onClick={() => setAllWords(!open)}>{open ? 'Close' : 'Show'} {rest.length} {rest.length === 1 ? 'word' : 'words'} visitors don’t see yet</button></p>}
+        {open && rest.map((f) => field(f, def.fields.indexOf(f)))}
+      </>
+    )
   }
   const more = (only?: string[], bare = false) => (
     <MoreFields {...{ def, values, setMore, pictures, only, bare }} live={st.live} locales={p.locales} onAddPicture={() => { setView(0); setPicking({ gallery: true }) }} />
@@ -267,7 +281,7 @@ export function SectionEditor(p: {
             )
           }) : <>
             {def.images?.map((im) => image(im))}
-            {def.fields.map(field)}
+            {def.fields.some((f) => f.used) ? words() : def.fields.map(field)}
             {def.more && more()}
           </>}
           {st.history.length > 0 && (
@@ -318,6 +332,11 @@ export function SectionEditor(p: {
   )
 }
 
+const usedBy = (u: { shown: number; hidden: number }) => {
+  const n = (x: number, w: string) => `${x} ${w}${x === 1 ? '' : 's'}`
+  if (!u.shown && !u.hidden) return 'No project uses it yet.'
+  return `Used by ${[u.shown && `${n(u.shown, 'project')} on your website`, u.hidden && n(u.hidden, 'hidden project')].filter(Boolean).join(' and ')}.`
+}
 const unseen = (def: SectionDef, key: string) => {
   const f = def.fields.find((x) => x.key === key)
   return f?.unseen ?? `These words are saved, but they are not in this preview. ${f?.hint?.startsWith('Not visible') ? f.hint : 'The website only shows them in certain situations.'}`

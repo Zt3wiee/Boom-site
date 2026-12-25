@@ -19,6 +19,8 @@ export type TextField = {
   tokens?: string[]
   /** Why the words may be missing from the preview. */
   unseen?: string
+  /** How many projects use this word. Words no visitor sees are folded away. */
+  used?: { shown: number; hidden: number }
   required?: boolean
 }
 export type ImageField = { field: string; label: string; hint: string; original: string | null; selector?: string; library?: 'item' }
@@ -226,8 +228,8 @@ export function pageSections(page: string, en: Map<string, string>, ctx: { proje
         sec('top', 'Words at the top', ['The introduction above your projects.', 'The top of the Work page.', 'Sets the tone before people look around.', 'One sentence, then a short explanation.'], pick(['eyebrow', 'title', 'lede'].map((k) => `pages.work.${k}`)), at('/work', '#work .eyebrow', '#work h2', '#work .lede')),
         sec('filter', 'Filter buttons', ['The words around the filter buttons.', 'Work page, above the project cards.', 'Helps visitors find the right projects.', 'One or two words per button.'], pick(['pages.catsAll', 'pages.work.clientNote', 'pages.work.clientClear', 'pages.empty', 'pages.work.filterLabel']), at('/work', '#workClient', '.wfilter', '#workEmpty'),
           { link: { text: 'The other filter buttons are your four station names.', label: 'Change them on Home', href: '/admin/page-text/home?section=belt' } }),
-        sec('names', 'Service names', ['The names of your services on project cards.', 'On every project card and project page.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/).map((f) => ({ ...f, unseen: 'No project on your website uses this service yet, so visitors don’t see this word.' })), at('/work', '#workGrid'),
-          { note: 'The preview only shows names used by projects that visitors can see.' }),
+        sec('names', 'Service names', ['How your service names are written.', 'On the cards and pages of all projects that use them.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/).map((f) => ({ ...f, unseen: 'No project on your website uses this service yet, so visitors don’t see this word.' })), at('/work', '#workGrid'),
+          { note: 'A new name changes on every project that uses it.', link: { text: 'To choose the services of one project, open that project:', label: 'Your projects', href: '/admin/page-text/work' } }),
         sec('labels', 'Words on project pages', ['Small headings and buttons.', 'On the page of every project.', 'Guides visitors through each project.', 'Short words. They are the same for all projects.'],
           pick(['back', 'fClient', 'fYear', 'fWork', 'fStation', 'of', 'station', 'scroll', 'arrived', 'real', 'made', 'outcome', 'visit', 'more', 'moreN', 'next', 'gallery', 'prev', 'next2', 'close'].map((k) => `pages.cs.${k}`)), ctx.project ? at(`/work/${ctx.project}`, '#case') : []),
         sec('end', 'End of the page', ['The last words of the page.', 'Under the projects, and above the contact form.', 'Invites visitors to write to you.', 'One friendly sentence.'], pick(['pages.work.svcLink', 'pages.work.cta']), at('/work', '.work-svc', '#talk .foot-ask > h2')),
