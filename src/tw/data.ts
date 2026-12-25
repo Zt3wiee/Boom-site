@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { DEFAULT_TEXTS } from '@/lib/pageSections'
 import { unflatten } from '@/lib/siteStrings'
-import { STATION_OF, type SubKey } from '@/lib/stations'
+import { STATIONS } from '@/lib/stations'
 import { getTenantForRequest } from '@/lib/tenant'
 
 import { applyDrafts, applyItemDraft, loadPreview } from './preview'
@@ -119,8 +119,8 @@ export const getWork = cache(async (locale: Locale): Promise<WorkItem[]> => {
   return docs
     .map((d): WorkItem | null => {
       const sub = (d.sub ?? []) as string[]
-      const first = sub[0] as SubKey | undefined
-      if (!first || !(first in STATION_OF)) return null
+      const station = site.s.subs?.[sub[0]]?.s as string | undefined
+      if (!station || !(STATIONS as readonly string[]).includes(station)) return null
       return {
         id: d.id,
         slug: d.slug,
@@ -130,7 +130,7 @@ export const getWork = cache(async (locale: Locale): Promise<WorkItem[]> => {
         date: d.date ?? undefined,
         year: Number(d.date?.slice(0, 4)) || undefined,
         sub,
-        category: STATION_OF[first],
+        category: station,
         featured: !!d.featured,
         summary: d.summary ?? undefined,
         arrived: d.story?.arrived ?? undefined,

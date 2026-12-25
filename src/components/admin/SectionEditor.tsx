@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SectionState } from '@/lib/pageEditor'
 import { changedNames, countDiff, diffValues, problems, sameValues, type ImageField, type SectionDef, type SectionValues, type TextField } from '@/lib/pageSections'
 
+import { AddService } from './AddService'
 import { MoreFields } from './MoreFields'
 import { PicturePicker } from './PicturePicker'
 import './dashboard.css'
@@ -27,6 +28,10 @@ export function SectionEditor(p: {
   group?: string
   /** Super admins only: the full record with technical settings. */
   devHref?: string
+  /** The four groups a new service can go in. */
+  stations?: { value: string; label: string }[]
+  /** What was just done before the page loaded again: `added:<service>` or `removed`. */
+  done?: string
 }) {
   const [states, setStates] = useState(p.initial)
   const [id, setId] = useState(p.first)
@@ -37,13 +42,15 @@ export function SectionEditor(p: {
   const [lang, setLang] = useState(p.locales[0].code)
   const [active, setActive] = useState('')
   const [busy, setBusy] = useState('')
-  const [msg, setMsg] = useState<Msg>(null)
+  const added = p.done?.match(/^added:(.+)$/)?.[1]
+  const [msg, setMsg] = useState<Msg>(added ? { kind: 'ok', text: 'Service added. You can choose it in your projects now.' } : p.done === 'removed' ? { kind: 'ok', text: 'Service removed from your list.' } : null)
   const [ask, setAsk] = useState<Ask>(null)
   const [conflict, setConflict] = useState(false)
   const [picking, setPicking] = useState<Picking>(null)
   const [pictures, setPictures] = useState(p.pictures)
   const [view, setView] = useState(0)
-  const [allWords, setAllWords] = useState(false)
+  const [allWords, setAllWords] = useState(!!p.done)
+  const [removing, setRemoving] = useState('')
 
   const dirty = !sameValues(values, saved)
   const toPublish = diffValues(values, st.live)
@@ -69,6 +76,12 @@ export function SectionEditor(p: {
     return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', onClick, true) }
   }, [])
 
+  useEffect(() => {
+    if (!p.done) return
+    window.history.replaceState(window.history.state, '', `?section=${p.first}`)
+    if (added) document.getElementById(`subs.${added}.t|en`)?.scrollIntoView({ block: 'center' })
+  }, [p.done, p.first, added])
+
   const open = (next: string) => {
     if (next === id) return
     if (dirty && !window.confirm('You have changes that are not saved. Leave this section without saving them?')) return
@@ -83,8 +96,8 @@ export function SectionEditor(p: {
         method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ tenant: p.tenantId, page: p.page, section: id, ...extra }),
       })
-      const j = (await res.json()) as { state?: SectionState; errors?: { message: string }[]; reason?: string; live?: SectionValues }
-      if (res.ok && j.state) return { state: j.state }
+      const j = (await res.json()) as { state?: SectionState; key?: string; errors?: { message: string }[]; reason?: string; live?: SectionValues }
+      if (res.ok && j.state) return { state: j.state, key: j.key }
       return { error: j.errors?.[0]?.message ?? 'That did not work. Nothing was changed.', reason: j.reason, live: j.live }
     } catch {
       return { error: 'No connection. Your words are still here; please try again.' }
@@ -148,6 +161,13 @@ export function SectionEditor(p: {
     } else setMsg({ kind: 'error', text: r.error as string })
   })
 
+  /** Adding or removing a service changes the list of boxes, so the page loads again. */
+  const onService = (action: 'add-service' | 'remove-service', extra: Record<string, unknown>) => run(action === 'add-service' ? 'Adding…' : 'Removing…', async () => {
+    const r = await call(action, extra)
+    if (!r.state) { setMsg({ kind: 'error', text: r.error as string }); return }
+    window.location.href = `?${new URLSearchParams({ section: 'names', done: r.key ? `added:${r.key}` : 'removed' })}`
+  })
+
   const setText = (key: string, loc: string | null, v: string) => {
     setValues((s) => ({ ...s, texts: { ...s.texts, [key]: loc ? { ...s.texts[key], [loc]: v } : Object.fromEntries(p.locales.map((l) => [l.code, v])) } }))
     setMsg(null)
@@ -178,7 +198,7 @@ export function SectionEditor(p: {
               <React.Fragment key={f.key}>
                 {start && <h2 className="bse__g">{f.group}</h2>}
                 <div className={`bse__f ${f.group || def.steps ? 'is-sub' : ''}`}>
-                  <h3>{f.label}</h3>{f.hint && <p>{f.hint}</p>}{f.used && <p>{usedBy(f.used)}</p>}
+                  <h3>{f.label}</h3>{f.hint && <p>{f.hint}</p>}{f.used && <p><b>{f.used.group}</b> · {usedBy(f.used)}</p>}
                   {f.kind === 'switch' ? (
                     <label className="boomswitch bse__sw">
                       <input type="checkbox" checked={values.texts[f.key]?.en === 'on'} onChange={(e) => setText(f.key, null, e.target.checked ? 'on' : 'off')} />
@@ -200,6 +220,13 @@ export function SectionEditor(p: {
                       ))}
                     </div>
                   )}
+                  {f.used && !f.used.shown && !f.used.hidden && (removing === f.key ? (
+                    <div className="bse__mini" role="alertdialog" aria-label="Please confirm">
+                      <b>Remove “{st.live.texts[f.key]?.en}” from your list?</b>
+                      <button type="button" className="bse__b" onClick={() => setRemoving('')}>Cancel</button>
+                      <button type="button" className="bse__b is-main" autoFocus onClick={() => onService('remove-service', { key: f.key.split('.')[1] })}>Yes, remove it</button>
+                    </div>
+                  ) : <button type="button" className="bse__b bse__rm" disabled={dirty} title={dirty ? 'Save your draft first' : undefined} aria-label={`Remove ${st.live.texts[f.key]?.en}`} onClick={() => setRemoving(f.key)}>Remove</button>)}
                 </div>
               </React.Fragment>
             )
@@ -210,6 +237,7 @@ export function SectionEditor(p: {
     const open = allWords || rest.some((f) => p.locales.some((l) => (values.texts[f.key]?.[l.code] ?? '') !== (st.live.texts[f.key]?.[l.code] ?? '')))
     return (
       <>
+        {p.stations && <AddService locales={p.locales} stations={p.stations} blocked={dirty} onAdd={(names, station) => onService('add-service', { names, station })} />}
         <h2 className="bse__g">Visitors see now ({now.length})</h2>
         {now.length ? now.map((f) => field(f, def.fields.indexOf(f))) : <p>None yet. Names appear once a project that uses them is on your website.</p>}
         {rest.length > 0 && <p><button type="button" className="bse__b" aria-expanded={open} onClick={() => setAllWords(!open)}>{open ? 'Close' : 'Show'} {rest.length} {rest.length === 1 ? 'word' : 'words'} visitors don’t see yet</button></p>}

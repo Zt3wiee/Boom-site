@@ -1,9 +1,9 @@
-import type { CollectionConfig } from 'payload'
+import { isolateObjectProperty, type CollectionConfig, type PayloadRequest } from 'payload'
 
 import { docBackField } from '../components/admin/adminSlots'
 import { adminOnlyNav, superAdminOnly } from '../access/roles'
 
-import { stationConflict, SUB_OPTIONS } from '../lib/stations'
+import { servicesOf, stationConflict, stationMap, SUB_OPTIONS } from '../lib/stations'
 
 import { autoSlug } from '../lib/autoSlug'
 import { writeUpEditor } from '../lib/writeUpEditor'
@@ -67,11 +67,25 @@ export const Work: CollectionConfig = {
       required: true,
       label: 'Services',
       options: SUB_OPTIONS,
-      admin: { description: 'Pick one or more. The station is taken from these, so they must all belong to the same station.' },
-      validate: (v: unknown) => {
+      // The options are only the services the site started with. Owners add their own, so the column is plain text
+      // (see beforeSchemaInit in payload.config.ts) and the list of the website itself is checked here.
+      admin: {
+        description: 'Pick one or more. The station is taken from these, so they must all belong to the same station.',
+        components: { Field: '@/components/admin/ServicesField#ServicesField' },
+      },
+      validate: async (v: unknown, { data, req }: { data: unknown; req: PayloadRequest }) => {
         const arr = Array.isArray(v) ? (v as string[]) : []
         if (!arr.length) return 'Pick at least one service'
-        return stationConflict(arr) ?? true
+        const t = (data as { tenant?: unknown }).tenant
+        const tenant = t && typeof t === 'object' ? (t as { id: number }).id : t
+        // A copy: reading in English must not change the language this project is being saved in.
+        const own = isolateObjectProperty(req, ['locale', 'fallbackLocale'])
+        const rows = tenant
+          ? (await req.payload.find({ collection: 'site-strings', where: { and: [{ tenant: { equals: tenant } }, { key: { like: 'subs.' } }] }, locale: 'en', pagination: false, depth: 0, select: { key: true, text: true }, req: own })).docs
+          : []
+        const stationOf = stationMap(servicesOf(new Map(rows.map((r) => [r.key, r.text ?? '']))))
+        if (arr.some((k) => !Object.hasOwn(stationOf, k))) return 'One of these services is not in the list of this website'
+        return stationConflict(arr, stationOf) ?? true
       },
     },
     { name: 'cover', type: 'upload', relationTo: 'media', label: 'Cover picture', admin: { components: { Field: '@/components/admin/CoverField#CoverField' } } },

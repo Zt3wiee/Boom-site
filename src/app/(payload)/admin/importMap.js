@@ -5,6 +5,7 @@ import { ListBack as ListBack_eb46381026427c63b267bd5ba6015b68 } from '@/compone
 import { StringsFilters as StringsFilters_0c3bf560ae38c42eb11dd8a559cf879e } from '@/components/admin/StringsFilters'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { ToolLanguageNote as ToolLanguageNote_d93691a9f7eabd58c3c8a229cda7a23d } from '@/components/admin/ToolLanguageNote'
+import { ServicesField as ServicesField_c95377dd3b8be6d39f7a555d0698425b } from '@/components/admin/ServicesField'
 import { CoverField as CoverField_189217392867075993b46a9a57d8f2db } from '@/components/admin/CoverField'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -39,6 +40,7 @@ export const importMap = {
   "@/components/admin/StringsFilters#StringsFilters": StringsFilters_0c3bf560ae38c42eb11dd8a559cf879e,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
   "@/components/admin/ToolLanguageNote#ToolLanguageNote": ToolLanguageNote_d93691a9f7eabd58c3c8a229cda7a23d,
+  "@/components/admin/ServicesField#ServicesField": ServicesField_c95377dd3b8be6d39f7a555d0698425b,
   "@/components/admin/CoverField#CoverField": CoverField_189217392867075993b46a9a57d8f2db,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,

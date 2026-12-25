@@ -20,11 +20,11 @@ export type TextField = {
   /** Why the words may be missing from the preview. */
   unseen?: string
   /** How many projects use this word. Words no visitor sees are folded away. */
-  used?: { shown: number; hidden: number }
+  used?: { shown: number; hidden: number; group: string }
   required?: boolean
 }
 export type ImageField = { field: string; label: string; hint: string; original: string | null; selector?: string; library?: 'item' }
-export type MoreField = { name: string; label: string; hint?: string; type: 'text' | 'year' | 'url' | 'switch' | 'services' | 'select' | 'gallery' | 'rich'; options?: { value: string; label: string }[] }
+export type MoreField = { name: string; label: string; hint?: string; type: 'text' | 'year' | 'url' | 'switch' | 'services' | 'select' | 'gallery' | 'rich'; options?: { value: string; label: string; group?: string }[] }
 /** One numbered step of a project's editor. `has` = the pictures, texts and settings in it, in order. */
 export type Step = { title: string; hint?: string; art?: 'card' | 'inside'; has: string[] }
 /** Where the section can be seen. `show` = the parts of the page to keep in the picture. */
@@ -228,7 +228,7 @@ export function pageSections(page: string, en: Map<string, string>, ctx: { proje
         sec('top', 'Words at the top', ['The introduction above your projects.', 'The top of the Work page.', 'Sets the tone before people look around.', 'One sentence, then a short explanation.'], pick(['eyebrow', 'title', 'lede'].map((k) => `pages.work.${k}`)), at('/work', '#work .eyebrow', '#work h2', '#work .lede')),
         sec('filter', 'Filter buttons', ['The words around the filter buttons.', 'Work page, above the project cards.', 'Helps visitors find the right projects.', 'One or two words per button.'], pick(['pages.catsAll', 'pages.work.clientNote', 'pages.work.clientClear', 'pages.empty', 'pages.work.filterLabel']), at('/work', '#workClient', '.wfilter', '#workEmpty'),
           { link: { text: 'The other filter buttons are your four station names.', label: 'Change them on Home', href: '/admin/page-text/home?section=belt' } }),
-        sec('names', 'Service names', ['How your service names are written.', 'On the cards and pages of all projects that use them.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/).map((f) => ({ ...f, unseen: 'No project on your website uses this service yet, so visitors don’t see this word.' })), at('/work', '#workGrid'),
+        sec('names', 'Service names', ['The services you can choose for a project.', 'On the cards and pages of all projects that use them.', 'Shows visitors what you did.', 'One or two words each.'], pick(/^subs\.[^.]+\.t$/).map((f) => ({ ...f, unseen: 'No project on your website uses this service yet, so visitors don’t see this word.' })), at('/work', '#workGrid'),
           { note: 'A new name changes on every project that uses it.', link: { text: 'To choose the services of one project, open that project:', label: 'Your projects', href: '/admin/page-text/work' } }),
         sec('labels', 'Words on project pages', ['Small headings and buttons.', 'On the page of every project.', 'Guides visitors through each project.', 'Short words. They are the same for all projects.'],
           pick(['back', 'fClient', 'fYear', 'fWork', 'fStation', 'of', 'station', 'scroll', 'arrived', 'real', 'made', 'outcome', 'visit', 'more', 'moreN', 'next', 'gallery', 'prev', 'next2', 'close'].map((k) => `pages.cs.${k}`)), ctx.project ? at(`/work/${ctx.project}`, '#case') : []),
@@ -323,7 +323,7 @@ function aboutSections(en: Map<string, string>, pick: (k: string[]) => TextField
 
 /* ───────────── One project / one tool ───────────── */
 const sel = (slug: string, list: string) => `${list} a[href$="/${slug}/"]`
-export function itemSection(page: ItemPage, item: { id: Id; title: string; slug: string }, services: { value: string; label: string }[], stations: { value: string; label: string }[]): SectionDef {
+export function itemSection(page: ItemPage, item: { id: Id; title: string; slug: string }, services: { value: string; label: string; group?: string }[], stations: { value: string; label: string }[]): SectionDef {
   const base = { id: `item-${item.id}`, name: item.title || 'Untitled' }
   if (page === 'work')
     return {
@@ -341,7 +341,7 @@ export function itemSection(page: ItemPage, item: { id: Id; title: string; slug:
         { name: 'visible', type: 'switch', label: 'Show this project on the website', hint: 'New projects start hidden.' },
         { name: 'client', type: 'text', label: 'Client', hint: 'The same in both languages.' },
         { name: 'date', type: 'year', label: 'Year', hint: 'For example 2023. Newer projects come first.' },
-        { name: 'sub', type: 'services', label: 'Services', hint: 'Pick one or more from the same station.', options: services },
+        { name: 'sub', type: 'services', label: 'Services', hint: 'Pick one or more from the same station. Is one missing? Add it under Work, “Service names”.', options: services },
         { name: 'gallery', type: 'gallery', label: 'More pictures inside the project' },
         { name: 'liveUrl', type: 'url', label: 'Link to the project’s live website', hint: 'Optional. Starts with https://' },
         { name: 'body', type: 'rich', label: 'Extra write-up', hint: 'Optional. Shown after the story.' },

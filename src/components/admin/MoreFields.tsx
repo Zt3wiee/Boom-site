@@ -43,7 +43,7 @@ export function MoreFields(p: {
           <div className="bse__checks" role="group" aria-labelledby={`more-${m.name}-h`}>
             {m.options?.map((o) => {
               const list = (v as string[]) ?? []
-              const station = (x: string) => m.options?.find((y) => y.value === x)?.label.match(/\(([^)]*)\)$/)?.[1]
+              const station = (x: string) => m.options?.find((y) => y.value === x)?.group
               const on = list.includes(o.value)
               const other = !on && list.length > 0 && station(list[0]) !== station(o.value)
               return (

@@ -96,6 +96,7 @@ export function ItemCards(p: {
           {p.page === 'work'
             ? <label>Service<select name="service" required defaultValue=""><option value="" disabled>Pick one</option>{p.services.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
             : <label>Short summary (English)<input name="summary" required maxLength={600} /></label>}
+          {p.page === 'work' && <p>Is your service not in the list? <a href={`${here}?section=names`}>Add a new service</a> first.</p>}
           <div><button type="button" className="bse__b" onClick={() => setAdding(false)}>Cancel</button> <button className="bse__b is-main" disabled={busy}>{busy ? 'Adding…' : 'Add and continue'}</button></div>
         </form>
       )}

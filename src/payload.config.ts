@@ -69,6 +69,13 @@ export default buildConfig({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    // Owners add their own services, so a project's services are stored as plain text instead of a fixed list.
+    beforeSchemaInit: [
+      ({ adapter, schema }) => {
+        adapter.rawTables.work_sub.columns.value = { name: 'value', type: 'varchar' }
+        return schema
+      },
+    ],
   }),
   sharp,
   plugins: [

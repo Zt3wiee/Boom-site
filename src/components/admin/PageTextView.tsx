@@ -8,7 +8,7 @@ import { isSuperAdmin } from '@/access/roles'
 import { hostFromHeaders } from '@/lib/hostDomain'
 import { listDrafts, sectionStates } from '@/lib/pageEditor'
 import { ITEM_PAGES, PAGE_META, isItemPage, itemId } from '@/lib/pageSections'
-import { STATION_OF, type SubKey } from '@/lib/stations'
+import { STATIONS, servicesOf } from '@/lib/stations'
 
 import { ItemCards, type ItemCard } from './ItemCards'
 import { SectionEditor } from './SectionEditor'
@@ -59,11 +59,17 @@ export default async function PageTextView(props: AdminViewServerProps) {
   const intro = (tenant.slug === 'tw' && meta.menu ? `${meta.menu.replace('in the menu', 'in the website menu')}. ` : `${meta.intro} `) + (page === 'shared' ? '' : 'The parts below follow the website from top to bottom.')
   const list = isItemPage(page) ? { label: page === 'work' ? 'Your projects' : 'Your tools', href: `/admin/page-text/${page}` } : undefined
 
+  const { en } = data.site
+  const services = servicesOf(en)
+  const beltKey = (k: string) => [...en].find(([key, v]) => /^belt\.stations\.\d+\.key$/.test(key) && v === k)?.[0].replace(/key$/, 'a') ?? ''
+  const stations = STATIONS.map((k) => ({ value: k as string, label: en.get(beltKey(k)) || cap(k) }))
+  const stationName = (k?: string) => stations.find((s) => s.value === k)?.label ?? ''
+
   if (isItemPage(page) && !item && !data.defs.some((d) => d.id === wanted)) {
     const coll = ITEM_PAGES[page]
     const docs = (await payload.find({ collection: coll, where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, locale: 'en', sort: page === 'work' ? '-date' : 'order', overrideAccess: false, user })).docs as unknown as Record<string, unknown>[]
     const withDraft = new Set((await listDrafts(payload, tenant)).filter((d) => d.page === page).map((d) => d.section))
-    const name = (k: string) => data.site.en.get(`subs.${k}.t`) || cap(k)
+    const name = (k: string) => services.find((x) => x.key === k)?.name ?? cap(k)
     const cards: ItemCard[] = docs.map((d) => ({
       id: d.id as number, title: String(d.title ?? ''), hidden: !!d.draft, draft: withDraft.has(`item-${d.id}`), cover: pictures[String(d.cover)] ?? '',
       info: page === 'work' ? [((d.sub as string[]) ?? []).map(name).join(', '), String(d.date ?? '').slice(0, 4)].filter(Boolean).join(' · ') : [d.kind === 'note' ? 'Note' : 'Tool', d.pending ? 'text still being written' : ''].filter(Boolean).join(' · '),
@@ -72,7 +78,7 @@ export default async function PageTextView(props: AdminViewServerProps) {
     return (
       <Frame>
         <ItemCards page={page} title={meta.title} intro={meta.intro} tenantId={tenant.id} cards={cards}
-          services={(Object.keys(STATION_OF) as SubKey[]).map((k) => ({ value: k, label: `${name(k)} (${cap(STATION_OF[k])})` }))}
+          services={services.map((x) => ({ value: x.key, label: `${x.name} (${stationName(x.station)})` }))}
           tabs={page === 'work' && data.defs.length ? [{ id: data.defs[0].id, name: SMALL_WORDS, draft: data.defs.some((d) => data.states[d.id].draft) }] : data.defs.map((d) => ({ id: d.id, name: d.name, draft: !!data.states[d.id].draft }))}
           note={page === 'tools' && ![...data.site.en].some(([k, v]) => /^nav\.\d+\.href$/.test(k) && v.startsWith('/tools')) ? 'This page is not in the website menu yet; your developer can add it.' : undefined} />
       </Frame>
@@ -81,9 +87,10 @@ export default async function PageTextView(props: AdminViewServerProps) {
   if (page === 'work' && !item) {
     const docs = (await payload.find({ collection: 'work', where: { tenant: { equals: tenant.id } }, pagination: false, depth: 0, select: { sub: true, draft: true }, overrideAccess: false, user })).docs as unknown as { sub?: string[] | null; draft?: boolean | null }[]
     for (const d of data.defs) if (d.id === 'names') for (const f of d.fields) {
-      const using = docs.filter((x) => x.sub?.includes(f.key.split('.')[1]))
+      const key = f.key.split('.')[1]
+      const using = docs.filter((x) => x.sub?.includes(key))
       const hidden = using.filter((x) => x.draft).length
-      f.used = { shown: using.length - hidden, hidden }
+      f.used = { shown: using.length - hidden, hidden, group: stationName(services.find((x) => x.key === key)?.station) }
     }
   }
   if (!data.defs.length) return <Say title={meta.title} text="This website does not have this page yet." />
@@ -105,6 +112,8 @@ export default async function PageTextView(props: AdminViewServerProps) {
         initial={data.states}
         first={data.defs.some((d) => d.id === wanted) ? wanted : data.defs[0].id}
         pictures={pictures}
+        stations={page === 'work' && !item ? stations : undefined}
+        done={searchParams?.done ? String(searchParams.done) : undefined}
         list={list}
         group={page === 'work' && !item ? SMALL_WORDS : undefined}
         devHref={item && isSuperAdmin(user as never) ? `/admin/collections/${ITEM_PAGES[page as 'work' | 'tools']}/${item}` : undefined}

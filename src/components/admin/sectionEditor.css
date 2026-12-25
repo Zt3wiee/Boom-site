@@ -140,3 +140,8 @@
 .boommodal__go:disabled { opacity: .6; cursor: default; }
 .boomqueue { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } .boomqueue img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; } .boomqueue .boomfield { flex: 1 1 220px; }
 .bse__f + .bse__step { border-top: 0; padding-top: 4px; }
+.bse__radios { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.bse__radios legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+.bse__add .bse__radios label { font-weight: 400; display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+.bse__add .bse__radios input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: #004bea; }
+.bse__rm { margin-top: 10px; }

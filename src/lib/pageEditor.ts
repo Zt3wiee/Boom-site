@@ -8,7 +8,7 @@ import {
   type Id, type ItemPage, type SectionDef, type SectionValues,
 } from './pageSections'
 import { classify } from './siteStrings'
-import { STATIONS, STATION_OF, stationConflict, type SubKey } from './stations'
+import { STATIONS, servicesOf, stationConflict, stationMap } from './stations'
 
 /** Draft / publish / undo for one section of a page, or one project or tool. Every action runs in one database
     transaction that first locks the website's content, so it happens completely or not at all, and never at the
@@ -35,6 +35,15 @@ const upgrade = (v: SectionValues & { photo?: Id | null }): SectionValues => {
   if (!v || !('photo' in v)) return v
   const { photo, ...rest } = v
   return { ...rest, images: { aboutPhoto: photo ?? null } }
+}
+
+/** Services can be added and removed while a draft waits, and after a publish: older versions of the names follow today's list. */
+const align = (v: SectionValues, live: SectionValues): SectionValues => {
+  const isName = (k: string) => k.startsWith('subs.')
+  if (!v?.texts || !Object.keys(live.texts).some(isName)) return v
+  const texts = Object.fromEntries(Object.entries(v.texts).filter(([k]) => !isName(k) || live.texts[k]))
+  for (const [k, t] of Object.entries(live.texts)) if (isName(k)) texts[k] ??= t
+  return { ...v, texts }
 }
 
 /** Everything the editor needs to know about a website's live texts. */
@@ -74,7 +83,7 @@ export async function loadItem(payload: Payload, site: LoadedSite, page: ItemPag
   if (!doc) return null
   const station = (k: string) => [...site.en].find(([key, v]) => /^belt\.stations\.\d+\.key$/.test(key) && v === k)?.[0].replace(/key$/, 'a')
   const stations = STATIONS.map((k) => ({ value: k as string, label: site.en.get(station(k) ?? '') || cap(k) }))
-  const services = (Object.keys(STATION_OF) as SubKey[]).map((k) => ({ value: k as string, label: `${site.en.get(`subs.${k}.t`) || cap(k)} (${stations.find((s) => s.value === STATION_OF[k])?.label})` }))
+  const services = servicesOf(site.en).map((x) => ({ value: x.key, label: `${x.name} (${stations.find((s) => s.value === x.station)?.label})`, group: x.station }))
   const title = (doc.title as Record<string, string> | undefined)?.en ?? ''
   const def = itemSection(page, { id: doc.id, title, slug: String(doc.slug) }, services, stations)
   const values: SectionValues = {
@@ -101,9 +110,11 @@ type Ctx = { req: PayloadRequest; tenant: Tenant; page: string; def: SectionDef;
 
 const where = (c: { tenant: Tenant; page: string; def: { id: string } }): Where => ({ and: [{ tenant: { equals: c.tenant.id } }, { page: { equals: c.page } }, { section: { equals: c.def.id } }] })
 
+const GONE = 'One of the services was removed from your list. Nothing was changed. Please pick another service.'
+
 /** Only what belongs to this section gets through, in the right shape. */
 function clean(c: Ctx, input: unknown): SectionValues {
-  const v = (input ?? {}) as Partial<SectionValues>
+  const v = align((input ?? {}) as SectionValues, c.live) as Partial<SectionValues>
   const missing = () => fail('Something was missing from the request. Nothing was saved.', 400)
   const isId = (x: unknown): x is Id => typeof x === 'number' || (typeof x === 'string' && x.length < 60)
   const out: SectionValues = { texts: {} }
@@ -132,6 +143,7 @@ function clean(c: Ctx, input: unknown): SectionValues {
       const m = c.def.more!.find((x) => x.name === k.split('.')[0])!
       const x = v.more?.[k]
       if (x === undefined) missing()
+      if (m.type === 'services' && Array.isArray(x) && x.some((s) => !m.options?.some((o) => o.value === s))) fail(GONE, 400)
       const okay =
         m.type === 'switch' ? typeof x === 'boolean'
         : m.type === 'gallery' ? Array.isArray(x) && x.length <= 100 && x.every(isId)
@@ -204,7 +216,10 @@ async function writeItem(c: Ctx, to: SectionValues, d: ReturnType<typeof diffVal
     else if (k === 'gallery') shared.gallery = ((v as Id[] | null) ?? []).map((image) => ({ image }))
     else shared[k] = v
   }
-  const conflict = stationConflict(to.more?.sub as string[] | undefined)
+  const stationOf = stationMap(servicesOf(c.site.en))
+  const subs = (to.more?.sub as string[] | undefined) ?? []
+  if (subs.some((k) => !Object.hasOwn(stationOf, k))) fail(GONE, 400)
+  const conflict = stationConflict(subs, stationOf)
   if (conflict) fail('The services must all belong to the same station. Nothing was changed.', 400)
   const locales = [...new Set(['en', ...Object.keys(byLocale)])]
   for (const loc of locales) {
@@ -278,8 +293,8 @@ const actions: Record<string, (c: Ctx) => Promise<Record<string, unknown>>> = {
     const last = (await c.req.payload.find({ collection: 'page-history', where: where(c), sort: '-id', limit: 1, depth: 0, req: c.req })).docs[0] as unknown as HistoryDoc | undefined
     if (!last) fail('There is nothing to undo.', 409)
     if (String(last!.id) !== String(c.body.history)) fail('Someone published this section after you opened it. Nothing was changed. Reload the page to see the latest version.', 409, { reason: 'history' })
-    if (!sameValues(upgrade(last!.after), c.live)) fail('The website was changed in another way since then, so undoing could lose words. Nothing was changed.', 409, { reason: 'live' })
-    const before = upgrade(last!.before)
+    if (!sameValues(align(upgrade(last!.after), c.live), c.live)) fail('The website was changed in another way since then, so undoing could lose words. Nothing was changed.', 409, { reason: 'live' })
+    const before = align(upgrade(last!.before), c.live)
     await writeLive(c, before)
     await addHistory(c, 'undo', before)
     return {}
@@ -305,7 +320,7 @@ async function createItem(req: PayloadRequest, tenant: Tenant, page: ItemPage, b
   const tmp = Math.random().toString(36).slice(2, 8)
   let data: Record<string, unknown>
   if (page === 'work') {
-    if (!(s('service') in STATION_OF)) fail('Please pick a service.', 400)
+    if (!servicesOf((await loadSite(req.payload, tenant, req)).en).some((x) => x.key === s('service'))) fail('Please pick a service.', 400)
     data = { title, sub: [s('service')], slug: `new-project-${tmp}`, date: String(new Date().getFullYear()) }
   } else {
     if (!s('summary')) fail('Please write a short summary.', 400)
@@ -315,6 +330,50 @@ async function createItem(req: PayloadRequest, tenant: Tenant, page: ItemPage, b
   return doc.id
 }
 
+/** A new service: its station and its name are two texts of this website. Visitors see it once a shown project uses it. */
+async function addService(req: PayloadRequest, site: LoadedSite, body: Record<string, unknown>) {
+  const names = (body.names ?? {}) as Record<string, unknown>
+  const name = (l: string) => (typeof names[l] === 'string' ? (names[l] as string).replace(/\s+/g, ' ').trim() : '')
+  const station = String(body.station ?? '')
+  if (!name('en')) fail('Please write a name.', 400)
+  if (site.locales.some((l) => name(l).length > 60)) fail('This name is too long. Please use one to three words.', 400)
+  if (!(STATIONS as readonly string[]).includes(station)) fail('Please choose a group.', 400)
+  const list = servicesOf(site.en)
+  if (list.some((x) => x.name.toLowerCase() === name('en').toLowerCase())) fail(`You already have a service called “${name('en')}”.`, 400)
+  // The key never changes afterwards. It starts with a letter, because a number would turn the texts into a list.
+  const slug = name('en').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const start = /^[a-z]/.test(slug) ? slug : `service-${slug || Math.random().toString(36).slice(2, 8)}`
+  const taken = (k: string) => site.rows.has(`subs.${k}.t`) || site.rows.has(`subs.${k}.s`)
+  let key = start
+  for (let i = 2; taken(key); i++) key = `${start}-${i}`
+  const last = (await req.payload.find({ collection: 'site-strings', where: { tenant: { equals: site.tenant.id } }, sort: '-order', limit: 1, depth: 0, select: { order: true }, req })).docs[0]?.order ?? 0
+  const opts = { depth: 0, req, context: { pageEditor: true } }
+  for (const [k, text] of [[`subs.${key}.s`, () => station], [`subs.${key}.t`, name]] as const) {
+    const row = await req.payload.create({ collection: 'site-strings', locale: 'en', data: { key: k, text: text('en'), ...classify(k), order: Math.max(9000, last + 1), tenant: site.tenant.id } as never, ...opts })
+    for (const l of site.locales) if (l !== 'en' && text(l)) await req.payload.update({ collection: 'site-strings', id: row.id, locale: l as never, data: { text: text(l) }, ...opts })
+  }
+  return { key }
+}
+
+/** Only a service that no project uses, also not in an unpublished draft. */
+async function removeService(req: PayloadRequest, site: LoadedSite, body: Record<string, unknown>) {
+  const key = String(body.key ?? '')
+  const service = servicesOf(site.en).find((x) => x.key === key)
+  if (!service || !site.rows.has(`subs.${key}.s`)) fail('This service is no longer in your list. Reload the page.', 404)
+  const uses = (v: unknown) => Array.isArray(v) && v.includes(key)
+  const docs = (await req.payload.find({ collection: 'work', where: { tenant: { equals: site.tenant.id } }, pagination: false, depth: 0, locale: 'en', select: { sub: true, title: true }, req })).docs
+  const used = docs.filter((d) => uses(d.sub))
+  if (used.length) fail(`“${service!.name}” is used by ${used.length === 1 ? `the project “${used[0].title}”` : `${used.length} projects`}. Nothing was removed.`, 409)
+  const draft = (await rawDrafts(req.payload, site.tenant.id, req)).find((d) => d.page === 'work' && uses(d.data.more?.sub))
+  if (draft) fail(`“${service!.name}” is used in the draft of “${draft.data.texts?.title?.en || 'a project'}”. Nothing was removed.`, 409)
+  for (const k of [`subs.${key}.s`, `subs.${key}.t`]) {
+    const row = site.rows.get(k)
+    if (row) await req.payload.delete({ collection: 'site-strings', id: row.id, depth: 0, req })
+  }
+  return {}
+}
+const serviceActions: Record<string, typeof addService | typeof removeService> = { 'add-service': addService, 'remove-service': removeService }
+
 export const pageEditorEndpoint: Endpoint = {
   path: '/page-editor/:action',
   method: 'post',
@@ -322,7 +381,8 @@ export const pageEditorEndpoint: Endpoint = {
     const name = String(req.routeParams?.action)
     const run = Object.hasOwn(actions, name) ? actions[name] : null
     const no = (message: string, status: number) => Response.json({ errors: [{ message }] }, { status })
-    if (!run && name !== 'create') return no('Unknown action.', 404)
+    const service = Object.hasOwn(serviceActions, name) ? serviceActions[name] : null
+    if (!run && !service && name !== 'create') return no('Unknown action.', 404)
     if (!req.user) return no('You were logged out. Log in again in another tab, then try once more.', 401)
     const body = ((await req.json?.().catch(() => null)) ?? {}) as Record<string, unknown>
     if (!canEditTenant(req.user, body.tenant as Id)) return no('You do not have access to this website.', 403)
@@ -335,6 +395,13 @@ export const pageEditorEndpoint: Endpoint = {
       if (!started) throw new Error('No database transaction')
       await (await transactionDb(req)).execute(sql`select pg_advisory_xact_lock(hashtext(${`page-editor:${body.tenant}`}))`)
       const tenant = (await payload.findByID({ collection: 'tenants', id: body.tenant as number, depth: 0, req })) as unknown as Tenant
+      if (service) {
+        const site = await loadSite(payload, tenant, req)
+        if (page !== 'work' || !site.rows.size) throw new APIError('Unknown page.', 404, undefined, true)
+        const result = await service(req, site, body)
+        await commitTransaction(req)
+        return Response.json({ ok: true, ...result, state: (await sectionStates(payload, tenant, 'work', 'names'))?.states.names ?? {} })
+      }
       if (!run) {
         if (!isItemPage(page)) throw new APIError('Unknown page.', 404, undefined, true)
         const id = await createItem(req, tenant, page, body)
@@ -346,7 +413,7 @@ export const pageEditorEndpoint: Endpoint = {
       if (!found) throw new APIError('Unknown section.', 404, undefined, true)
       const c: Ctx = { req, tenant, page, def: found.def, live: found.live, site, item: found.item, draft: null, body }
       const draft = (await payload.find({ collection: 'page-drafts', where: where(c), limit: 1, depth: 0, req })).docs[0] as unknown as DraftDoc | undefined
-      c.draft = draft ? { ...draft, data: upgrade(draft.data), base: upgrade(draft.base) } : null
+      c.draft = draft ? { ...draft, data: align(upgrade(draft.data), c.live), base: align(upgrade(draft.base), c.live) } : null
       const result = await run(c)
       await commitTransaction(req)
       return Response.json({ ok: true, ...result, state: (await sectionStates(payload, tenant, page, c.def.id))?.states[c.def.id] })
@@ -390,7 +457,7 @@ export async function sectionStates(payload: Payload, tenant: Tenant, page: stri
     const h = (await payload.find({ collection: 'page-history', where: { and: [...w, { section: { equals: def.id } }] }, sort: '-id', limit: 10, depth: 0, select: { action: true, by: true, createdAt: true } })).docs as unknown as HistoryDoc[]
     states[def.id] = {
       live,
-      draft: d ? { rev: d.rev, data: upgrade(d.data), base: upgrade(d.base), by: d.by ?? '', at: d.updatedAt } : null,
+      draft: d ? { rev: d.rev, data: align(upgrade(d.data), live), base: align(upgrade(d.base), live), by: d.by ?? '', at: d.updatedAt } : null,
       history: h.map((x) => ({ id: x.id, action: x.action, by: x.by ?? '', at: x.createdAt })),
     }
   }))
@@ -408,5 +475,5 @@ export async function listDrafts(payload: Payload, tenant: Tenant) {
   }))
 }
 /** All drafts as saved, for the preview. */
-export const rawDrafts = async (payload: Payload, tenantId: Id) =>
-  ((await payload.find({ collection: 'page-drafts', where: { tenant: { equals: tenantId } }, pagination: false, depth: 0 })).docs as unknown as DraftDoc[]).map((d) => ({ ...d, data: upgrade(d.data) }))
+export const rawDrafts = async (payload: Payload, tenantId: Id, req?: PayloadRequest) =>
+  ((await payload.find({ collection: 'page-drafts', where: { tenant: { equals: tenantId } }, pagination: false, depth: 0, req })).docs as unknown as DraftDoc[]).map((d) => ({ ...d, data: upgrade(d.data) }))
