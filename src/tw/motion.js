@@ -54,6 +54,7 @@
     last.onfinish = last.oncancel = function(){ el.replaceChildren.apply(el, original); };
   }
 
+  /* the area above the screen counts too, so a fast scroll or a jump never leaves something hidden behind it */
   var obs = new IntersectionObserver(function(entries){
     var n = 0;
     entries.forEach(function(e){
@@ -61,8 +62,9 @@
       var el = e.target, delay = Math.min(n++, 5) * 80;
       obs.unobserve(el);
       el.classList.remove('mo-wait');
+      if (e.boundingClientRect.bottom < 0) return; /* already scrolled past: just show it */
       if (el.nodeName === 'H2') headline(el, delay); else rise(el, delay);
     });
-  }, {rootMargin: '0px 0px -7% 0px'});
+  }, {rootMargin: '1000000px 0px -7% 0px'});
   els.forEach(function(el){ obs.observe(el); });
 })();

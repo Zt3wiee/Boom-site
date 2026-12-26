@@ -24,6 +24,14 @@ export const PAGE_MOTION = `(function(){
     var clear = function(){ sheet.replaceSync(''); };
     e.viewTransition.finished.then(clear, clear);
   }
+  /* arriving from another page: hold the first paint until the picture's part of the page has been read */
+  var from = window.navigation && navigation.activation && navigation.activation.from, hold;
+  var id = slug(location.href) ? 'reelTrack' : from && slug(from.url) && (/\\/work\\/?$/.test(location.pathname) ? 'workGrid' : 'work');
+  if (from && id){
+    hold = document.createElement('link');
+    hold.rel = 'expect'; hold.href = '#' + id; hold.setAttribute('blocking', 'render');
+    document.head.appendChild(hold);
+  }
   addEventListener('pageswap', function(e){ name(e, e.activation && e.activation.entry && e.activation.entry.url); });
-  addEventListener('pagereveal', function(e){ var a = window.navigation && navigation.activation; name(e, a && a.from && a.from.url); });
+  addEventListener('pagereveal', function(e){ if (hold) hold.remove(); var a = window.navigation && navigation.activation; name(e, a && a.from && a.from.url); });
 })()`
