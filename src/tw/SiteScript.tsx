@@ -7,6 +7,8 @@ export function SiteScript() {
   useEffect(() => {
     // @ts-expect-error plain JS file, no types
     void import('./site.js')
+    // @ts-expect-error plain JS file, no types
+    void import('./motion.js')
   }, [])
   return null
 }

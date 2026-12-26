@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import React from 'react'
 
 import '@/tw/global.css'
+import '@/tw/motion.css'
 import { getSite, htmlLang, isLocale } from '@/tw/data'
+import { PAGE_MOTION } from '@/tw/pageMotion'
 import { PreviewBanner, PreviewBridge } from '@/tw/PreviewBridge'
 import { SiteScript } from '@/tw/SiteScript'
 import { BeltRail, MobileBelt, SiteHeader } from '@/tw/ui'
@@ -33,6 +35,7 @@ export default async function SiteLayout({ children, params }: { children: React
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {FONTS.map((href) => <link key={href} href={href} rel="stylesheet" />)}
+        <script dangerouslySetInnerHTML={{ __html: PAGE_MOTION }} />
       </head>
       <body suppressHydrationWarning>
         {site ? (

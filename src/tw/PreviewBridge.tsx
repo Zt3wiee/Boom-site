@@ -152,6 +152,7 @@ export function PreviewBridge({ show, keys }: { page: string; section: string; s
   }, [show, keys])
   return (
     <style>{`
+      @view-transition{navigation:none}
       html:not(.pv-ready) body{opacity:0}
       .pv-hide,.pv-empty,nextjs-portal,.deco,#flymark,#wcur,#mbelt,#rail{display:none!important}
       html,body{overflow:hidden!important;padding:0!important;min-height:0!important;height:auto!important}
